@@ -12,6 +12,7 @@ public static class LoanEndpoints
     public static void MapLoanEndpoints(this WebApplication app)
     {
         app.MapPost("/api/loans", CreateAsync);
+        app.MapGet("/api/loans/active", ListActiveAsync);
     }
 
     private static async Task<Results<Created<CreatedLoan>, ValidationProblem, ProblemHttpResult>> CreateAsync(
@@ -78,6 +79,25 @@ public static class LoanEndpoints
             loan.Id, loan.DroneId, loan.StudentGroupId, loan.LoanDate, loan.ReturnDate,
             loan.Status.ToString(), items.Select(item => new CreatedLoanItem(item.Type.ToString(), item.Quantity)).ToArray()));
     }
+
+    private static async Task<Ok<List<ActiveLoan>>> ListActiveAsync(
+        DroneInventoryDbContext db, CancellationToken cancellationToken)
+    {
+        var loans =
+            from loan in db.Loans
+            where loan.Status == LoanStatus.Active
+            join drone in db.Drones on loan.DroneId equals drone.Id
+            join studentGroup in db.StudentGroups on loan.StudentGroupId equals studentGroup.Id
+            select new ActiveLoan(loan.Id, drone.Name, studentGroup.Name, loan.LoanDate,
+                db.LoanItems.Where(item => item.LoanId == loan.Id && item.Type == LoanItemType.Battery)
+                    .Select(item => (int?)item.Quantity).FirstOrDefault() ?? 0,
+                db.LoanItems.Where(item => item.LoanId == loan.Id && item.Type == LoanItemType.Propeller)
+                    .Select(item => (int?)item.Quantity).FirstOrDefault() ?? 0);
+        return TypedResults.Ok(await loans.ToListAsync(cancellationToken));
+    }
+
+    public sealed record ActiveLoan(int Id, string DroneName, string StudentGroupName, DateOnly LoanDate,
+        int BatteryQuantity, int PropellerQuantity);
 
     public sealed record CreateLoanRequest(int? DroneId, int? StudentGroupId, JsonElement LoanItems);
     public sealed record CreatedLoan(int Id, int DroneId, int StudentGroupId, DateOnly LoanDate,

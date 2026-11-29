@@ -236,6 +236,35 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
         await AssertCountsAsync(1, 2);
     }
 
+    [Fact]
+    public async Task ActiveListShowsNamesDateAndQuantitiesAndExcludesReturned()
+    {
+        Assert.Empty((await client.GetFromJsonAsync<LoanEndpoints.ActiveLoan[]>("/api/loans/active"))!);
+        using var created = await PostAsync(drone.Id, group.Id,
+            """[{"type":"Battery","quantity":4},{"type":"Propeller","quantity":8}]""");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using var other = await PostAsync(secondDrone.Id, group.Id, """[{"type":"Battery","quantity":1}]""");
+        Assert.Equal(HttpStatusCode.Created, other.StatusCode);
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<DroneInventoryDbContext>();
+            db.Loans.Add(new Loan { DroneId = drone.Id, StudentGroupId = group.Id,
+                LoanDate = new DateOnly(2026, 8, 10), ReturnDate = new DateOnly(2026, 8, 11), Status = LoanStatus.Returned });
+            await db.SaveChangesAsync();
+        }
+
+        var json = await client.GetFromJsonAsync<JsonElement>("/api/loans/active");
+        Assert.Equal(2, json.GetArrayLength());
+        var first = Assert.Single(json.EnumerateArray(), row => row.GetProperty("droneName").GetString() == "TELLO-07");
+        Assert.Equal("Group 3", first.GetProperty("studentGroupName").GetString());
+        Assert.Equal("2026-08-19", first.GetProperty("loanDate").GetString());
+        Assert.Equal(4, first.GetProperty("batteryQuantity").GetInt32());
+        Assert.Equal(8, first.GetProperty("propellerQuantity").GetInt32());
+        var second = Assert.Single(json.EnumerateArray(), row => row.GetProperty("droneName").GetString() == "TELLO-02");
+        Assert.Equal(1, second.GetProperty("batteryQuantity").GetInt32());
+        Assert.Equal(0, second.GetProperty("propellerQuantity").GetInt32());
+    }
+
     private sealed class ConcurrentLoanConnections : DbConnectionInterceptor
     {
         private readonly TaskCompletionSource bothOpened = new(TaskCreationOptions.RunContinuationsAsynchronously);
