@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DroneInventory.Api.Tests;
 
-public sealed class DroneCreationTests : IAsyncLifetime
+public sealed class DroneEndpointsTests : IAsyncLifetime
 {
     private readonly string database = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.sqlite");
     private WebApplication app = null!;
@@ -84,6 +84,41 @@ public sealed class DroneCreationTests : IAsyncLifetime
         var name = new string('x', length - 1) + "Ä";
         var result = await CreateAsync($" {name} ");
         Assert.Equal(name, result.Name);
+    }
+
+    [Fact]
+    public async Task ListsAnEmptyInventory()
+    {
+        var drones = await client.GetFromJsonAsync<DroneEndpoints.ListedDrone[]>("/api/drones");
+        Assert.NotNull(drones);
+        Assert.Empty(drones);
+    }
+
+    [Fact]
+    public async Task ListsAvailabilityFromActiveLoansOnly()
+    {
+        var available = await CreateAsync("TELLO-02", "Beschreibung A");
+        var loaned = await CreateAsync("TELLO-07", "Beschreibung B");
+        var returned = await CreateAsync("TELLO-08");
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<DroneInventoryDbContext>();
+        var group = new StudentGroup { Name = "Group 3" };
+        db.StudentGroups.Add(group);
+        await db.SaveChangesAsync();
+        var date = new DateOnly(2026, 11, 29);
+        db.Loans.AddRange(
+            new Loan { DroneId = loaned.Id, StudentGroupId = group.Id, LoanDate = date, Status = LoanStatus.Active },
+            new Loan { DroneId = returned.Id, StudentGroupId = group.Id, LoanDate = date, ReturnDate = date, Status = LoanStatus.Returned });
+        await db.SaveChangesAsync();
+
+        var drones = await client.GetFromJsonAsync<DroneEndpoints.ListedDrone[]>("/api/drones");
+
+        Assert.NotNull(drones);
+        Assert.Equal(3, drones.Length);
+        Assert.Contains(new DroneEndpoints.ListedDrone(available.Id, "TELLO-02", "Beschreibung A", "Available"), drones);
+        Assert.Contains(new DroneEndpoints.ListedDrone(loaned.Id, "TELLO-07", "Beschreibung B", "Loaned"), drones);
+        Assert.Contains(new DroneEndpoints.ListedDrone(returned.Id, "TELLO-08", null, "Available"), drones);
     }
 
     private async Task<DroneEndpoints.CreatedDrone> CreateAsync(string name, string? description = null)

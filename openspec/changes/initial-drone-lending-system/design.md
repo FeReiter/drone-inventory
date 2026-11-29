@@ -45,6 +45,9 @@ zu ändern. Ein fehlgeschlagener Loan-Versuch darf keine Teil-Loan hinterlassen.
 POST `/api/drones` erwartet `name` und optional `description`. Bei Erfolg
 antwortet die API mit HTTP 201 und `id`, `name`, `description`.
 
+GET `/api/drones` liefert HTTP 200 mit einer Liste aus `id`, `name`,
+`description` und `availability` (Available oder Loaned).
+
 ### Domänenmodell und Grenzen
 
 | Entity | Attribute |
