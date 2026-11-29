@@ -1380,3 +1380,16 @@ prüft zusätzlich, dass das Ereignis den Historienabruf auslöst.
 
 Beide Builds erfolgreich. 89 Backend- und 37 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
 Git-Diff-Prüfungen und separates Review erfolgreich.
+
+## Task 5.5 – Erneute Ausleihe nach Rückgabe in SQLite prüfen
+
+[Issue #28](https://github.com/FeReiter/drone-inventory/issues/28) auf .
+
+REQ-002/004/008/009/010. Der HTTP-Integrationstest legt eine Loan an,
+gibt sie zurück und liest sie über eine neue ungepoolte Verbindung aus
+derselben SQLite-Datei. Danach leiht er dieselbe Drone erneut aus. Er
+prüft die neue aktive Id, die abgeleitete Verfügbarkeit und die
+unveränderte Historie samt ReturnDate und LoanItems.
+
+Beide Builds erfolgreich. 90 Backend- und 37 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
+Git-Diff-Prüfungen und separates Review erfolgreich.

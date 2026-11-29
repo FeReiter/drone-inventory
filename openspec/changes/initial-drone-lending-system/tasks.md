@@ -51,7 +51,7 @@ der betroffenen Funktionstasks, keine erst am Projektende nachgeholten Prüfunge
 - [x] 5.2 Backend-Historienabfrage bereitstellen (REQ-010; nach 5.1). Prüfung: API-Test zeigt Returned Loans mit Zuordnungen, beiden Daten und unveränderten Zubehörmengen nach erneutem Öffnen der SQLite-Datei; fehlende Typen als 0 anzeigen. Endpunkt dokumentieren. (GitHub: #25)
 - [x] 5.3 Angular-Rückgabeaktion umsetzen (REQ-008, REQ-009; nach 5.1, 4.2). Prüfung: HTTP-Komponententest löst Rückgabe aus, entfernt erfolgreiche Rückgabe aus aktiven Loans, lädt Drone-Verfügbarkeit neu und zeigt 400/404/409 verständlich, ohne bei Fehlern die Loan als erfolgreich zurückgegeben darzustellen. Keine manuelle Datumseingabe. Bedienung dokumentieren. (GitHub: #26)
 - [x] 5.4 Angular-Historie umsetzen (REQ-010; nach 5.2, 5.3). Prüfung: Komponententest zeigt dieselbe zurückgegebene Loan mit StudentGroup, Drone, Status, LoanDate, ReturnDate und Zubehörmengen; erneutes Laden erhält die Anzeige. Bedienung dokumentieren. (GitHub: #27)
-- [ ] 5.5 SQLite-Integrationstest für Rückgabe und erneute Loan ergänzen (REQ-002, REQ-004, REQ-008, REQ-009, REQ-010; nach 5.2). Prüfung: Rückgabe, Verbindung schließen, erneut öffnen, neue Loan derselben Drone erstellen; alte Loan/LoanItems und ReturnDate bleiben unverändert, neue Loan ist Active. Testablauf dokumentieren. (GitHub: #28)
+- [x] 5.5 SQLite-Integrationstest für Rückgabe und erneute Loan ergänzen (REQ-002, REQ-004, REQ-008, REQ-009, REQ-010; nach 5.2). Prüfung: Rückgabe, Verbindung schließen, erneut öffnen, neue Loan derselben Drone erstellen; alte Loan/LoanItems und ReturnDate bleiben unverändert, neue Loan ist Active. Testablauf dokumentieren. (GitHub: #28)
 
 ## 6. Gesamtablauf prüfen
 
