@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -9,6 +11,7 @@ using DroneInventory.Api.Time;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DroneInventory.Api.Tests;
@@ -16,6 +19,7 @@ namespace DroneInventory.Api.Tests;
 public sealed class LoanEndpointsTests : IAsyncLifetime
 {
     private readonly string database = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.sqlite");
+    private readonly ConcurrentLoanConnections concurrentConnections = new();
     private WebApplication app = null!;
     private HttpClient client = null!;
     private Drone drone = null!;
@@ -30,7 +34,8 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
         builder.Services.AddSingleton<TimeProvider, FixedTimeProvider>();
         builder.Services.AddSingleton<ViennaCalendar>();
         builder.Services.AddDbContext<DroneInventoryDbContext>(options =>
-            options.UseSqlite($"Data Source={database};Pooling=False;Foreign Keys=True"));
+            options.UseSqlite($"Data Source={database};Pooling=False;Foreign Keys=True")
+                .AddInterceptors(concurrentConnections));
         app = builder.Build();
         app.UseApiProblemDetails();
         app.MapLoanEndpoints();
@@ -147,6 +152,72 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
         using var second = await PostAsync(drone.Id, group.Id, """[{"type":"Battery","quantity":4}]""");
         await AssertProblemAsync(second, HttpStatusCode.Conflict);
         await AssertCountsAsync(1, 0);
+    }
+
+    [Fact]
+    public async Task ConcurrentRequestsUseDifferentConnectionsAndStoreOnlyTheWinner()
+    {
+        var otherGroup = new StudentGroup { Name = "Group 4" };
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<DroneInventoryDbContext>();
+            db.StudentGroups.Add(otherGroup);
+            await db.SaveChangesAsync();
+        }
+
+        concurrentConnections.Enabled = true;
+        var first = PostAsync(drone.Id, group.Id, """[{"type":"Battery","quantity":4}]""");
+        var second = PostAsync(drone.Id, otherGroup.Id, """[{"type":"Propeller","quantity":8}]""");
+        var responses = await Task.WhenAll(first, second);
+        concurrentConnections.Enabled = false;
+
+        using var firstResponse = responses[0];
+        using var secondResponse = responses[1];
+        var connections = concurrentConnections.Opened.ToArray();
+        Assert.Equal(2, connections.Length);
+        Assert.NotSame(connections[0], connections[1]);
+        var created = Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Created);
+        var conflict = Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Conflict);
+        await AssertProblemAsync(conflict, HttpStatusCode.Conflict);
+        var firstWon = ReferenceEquals(created, firstResponse);
+        var winner = firstWon ? group.Id : otherGroup.Id;
+        var loser = firstWon ? otherGroup.Id : group.Id;
+
+        using var sequential = await PostAsync(drone.Id, loser, """[{"type":"Battery","quantity":9}]""");
+        await AssertProblemAsync(sequential, HttpStatusCode.Conflict);
+
+        await using var readScope = app.Services.CreateAsyncScope();
+        var readDb = readScope.ServiceProvider.GetRequiredService<DroneInventoryDbContext>();
+        var loan = await readDb.Loans.SingleAsync();
+        Assert.Equal(LoanStatus.Active, loan.Status);
+        Assert.Equal(drone.Id, loan.DroneId);
+        Assert.Equal(winner, loan.StudentGroupId);
+        var item = await readDb.LoanItems.SingleAsync();
+        Assert.Equal(loan.Id, item.LoanId);
+        Assert.Equal(firstWon ? LoanItemType.Battery : LoanItemType.Propeller, item.Type);
+        Assert.Equal(firstWon ? 4 : 8, item.Quantity);
+    }
+
+    private sealed class ConcurrentLoanConnections : DbConnectionInterceptor
+    {
+        private readonly TaskCompletionSource bothOpened = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public bool Enabled { get; set; }
+        public ConcurrentQueue<DbConnection> Opened { get; } = new();
+
+        public override async Task ConnectionOpenedAsync(DbConnection connection, ConnectionEndEventData eventData,
+            CancellationToken cancellationToken = default)
+        {
+            if (Enabled)
+            {
+                Opened.Enqueue(connection);
+                if (Opened.Count >= 2)
+                {
+                    bothOpened.TrySetResult();
+                }
+
+                await bothOpened.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+            }
+        }
     }
 
     private async Task<HttpResponseMessage> PostAsync(int droneId, int groupId, string? items = null)

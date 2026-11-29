@@ -1212,3 +1212,25 @@ Transaktionsumfang und den Ablauf zwischen Validierung und Speicherung.
 Backend-Build mit SDK 10.0.401 und 80 Tests erfolgreich. Angular-Build
 und 17 Tests erfolgreich. npm Audit meldete 0 Befunde. Strikte
 OpenSpec-Validierung und Git-Diff-Prüfungen erfolgreich.
+
+## Task 3.3 – Konkurrierende Loans mit getrennten SQLite-Verbindungen prüfen
+
+[Issue #17](https://github.com/FeReiter/drone-inventory/issues/17) belegt
+REQ-004 und REQ-005 auf `feat/17-concurrent-loans`. Der neue Test in
+`LoanEndpointsTests.cs` startet zwei HTTP-POSTs für dieselbe Drone mit
+verschiedenen StudentGroups und LoanItems. Ein testseitiger Interceptor
+wartet bis beide getrennten, ungepoolten SQLite-Verbindungen geöffnet sind.
+Dann dürfen beide Anfragen ihre Schreibtransaktion starten.
+
+Der Test verlangt genau einmal HTTP 201 und einmal HTTP 409 mit
+Problem-JSON. Ein späterer Versuch für dieselbe Drone ergibt ebenfalls
+409. Eine neu geöffnete Verbindung liest genau eine aktive Loan samt
+der StudentGroup und der Zubehörposition des Gewinner-Requests. Der
+Test akzeptiert beide möglichen Reihenfolgen. Das separate Review
+prüfte Synchronisation, Zeitgrenze und beide Gewinnerpfade. Die
+Produktionslogik aus Task 3.1 erfüllte den Konkurrenztest.
+
+Backend-Build mit SDK 10.0.401 und 81 Tests erfolgreich. Der Konkurrenztest
+bestand in fünf zusätzlichen gezielten Läufen. Angular-Build und 17 Tests
+erfolgreich. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung und
+Git-Diff-Prüfungen erfolgreich.
