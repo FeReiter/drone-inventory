@@ -1254,3 +1254,18 @@ denselben Transaktions- und Fehlerpfad wie im Betrieb verwendet.
 Backend-Build mit SDK 10.0.401 und 82 Tests erfolgreich. Angular-Build und
 17 Tests erfolgreich. npm Audit meldete 0 Befunde. Strikte
 OpenSpec-Validierung und Git-Diff-Prüfungen erfolgreich.
+
+## Task 3.4 – Angular-Formular zur Loan-Erstellung
+
+[Issue #19](https://github.com/FeReiter/drone-inventory/issues/19) auf .
+
+REQ-004/005. Das Angular-Formular lädt Drones und StudentGroups, zeigt IDs bei
+Namensgleichheit und sperrt Loaned Drones in der Auswahl. Wähle unter „Loan
+anlegen“ beide Einträge und klicke „Ausleihen“. Nur beide IDs gehen an die API.
+Nach Erfolg laden Auswahl und Drone-Liste neu. Die Komponententests prüfen
+Request, Aktualisierung, fehlende Auswahl sowie 400, 404 und 409. Im Review
+fehlte zunächst die Anzeige von Backend-Feldmeldungen. Sie wurde ergänzt und
+mit HTTP 400 geprüft.
+
+Beide Builds erfolgreich. 82 Backend- und 22 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
+Git-Diff-Prüfungen und separates Review erfolgreich.
