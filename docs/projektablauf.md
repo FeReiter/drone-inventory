@@ -1366,3 +1366,17 @@ Bei Fehlern verbleibt die Zeile und es erscheint die passende Meldung.
 
 Beide Builds erfolgreich. 89 Backend- und 35 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
 Git-Diff-Prüfungen und separates Review erfolgreich.
+
+## Task 5.4 – Ausleihhistorie in Angular anzeigen
+
+[Issue #27](https://github.com/FeReiter/drone-inventory/issues/27) auf .
+
+REQ-010. Im Bereich „Ausleihhistorie“ erscheint eine zurückgegebene Loan
+mit Drone, StudentGroup, Status, beiden Daten und beiden Zubehörmengen.
+Die Historie lädt beim Öffnen der Seite und nach erfolgreicher Rückgabe.
+HTTP-Komponententests prüfen alle sieben Werte nach erneutem Laden und
+den Wiederholungsweg nach einem Ladefehler. Der Rückgabe-Komponententest
+prüft zusätzlich, dass das Ereignis den Historienabruf auslöst.
+
+Beide Builds erfolgreich. 89 Backend- und 37 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
+Git-Diff-Prüfungen und separates Review erfolgreich.

@@ -349,4 +349,6 @@
 <app-student-group-form (created)="loanForm.reload()" />
 
 <app-loan-form #loanForm (created)="droneList.reload(); activeLoans.reload()" />
-<app-active-loan-list #activeLoans (returned)="droneList.reload(); loanForm.reload()" />
+<app-active-loan-list #activeLoans (returned)="droneList.reload(); loanForm.reload(); history.reload()" />
+
+<app-loan-history #history />

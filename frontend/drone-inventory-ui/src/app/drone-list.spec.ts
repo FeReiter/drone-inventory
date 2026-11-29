@@ -16,6 +16,7 @@ describe('Drone list in App', () => {
     initial[1].flush([]);
     http.expectOne("/api/student-groups").flush([]);
     http.expectOne("/api/loans/active").flush([]);
+    http.expectOne("/api/loans/history").flush([]);
     const list = initial[0];
     return { fixture, host: fixture.nativeElement as HTMLElement, http, list };
   }
