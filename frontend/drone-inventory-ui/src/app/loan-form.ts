@@ -41,6 +41,12 @@ interface DroneChoice extends Choice {
           }
         </select>
       </p>
+      <p><label for="loan-battery">Battery</label>
+        <input id="loan-battery" name="battery" type="number" min="0" step="1" [(ngModel)]="battery">
+      </p>
+      <p><label for="loan-propeller">Propeller</label>
+        <input id="loan-propeller" name="propeller" type="number" min="0" step="1" [(ngModel)]="propeller">
+      </p>
       <button type="submit" [disabled]="saving() || loading() || loadError()">Ausleihen</button>
     </form>
     <p role="alert">{{ error() }}</p>
@@ -54,6 +60,8 @@ export class LoanForm implements OnInit {
   readonly created = output<void>();
   protected droneId: number | null = null;
   protected groupId: number | null = null;
+  protected battery: number | null = null;
+  protected propeller: number | null = null;
   protected readonly drones = signal<DroneChoice[]>([]);
   protected readonly groups = signal<Choice[]>([]);
   protected readonly saving = signal(false);
@@ -108,14 +116,31 @@ export class LoanForm implements OnInit {
       return;
     }
 
+    const loanItems = [
+      { type: 'Battery', quantity: this.battery ?? 0 },
+      { type: 'Propeller', quantity: this.propeller ?? 0 },
+    ];
+    const invalid = loanItems.find(({ quantity }) =>
+      !Number.isInteger(quantity) || quantity < 0 || quantity > 2147483647);
+    if (invalid) {
+      this.error.set(`${invalid.type}: Gib eine ganze Menge von 0 bis 2147483647 ein.`);
+      return;
+    }
+
     this.saving.set(true);
-    this.http.post('/api/loans', { droneId: this.droneId, studentGroupId: this.groupId }).pipe(
+    this.http.post('/api/loans', {
+      droneId: this.droneId,
+      studentGroupId: this.groupId,
+      loanItems: loanItems.filter(({ quantity }) => quantity > 0),
+    }).pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.saving.set(false)),
     ).subscribe({
       next: () => {
         this.droneId = null;
         this.groupId = null;
+        this.battery = null;
+        this.propeller = null;
         this.success.set('Loan wurde angelegt.');
         this.created.emit();
         this.reload();
@@ -127,7 +152,7 @@ export class LoanForm implements OnInit {
           409: 'Die Drone ist bereits ausgeliehen.',
         };
         const fields = response.status === 400 ? response.error?.errors : undefined;
-        const details = [fields?.droneId, fields?.studentGroupId]
+        const details = Object.values(fields ?? {})
           .flatMap((field) => Array.isArray(field) ? field : [])
           .join(' ');
         const message = messages[response.status] ?? 'Die Loan konnte nicht angelegt werden.';

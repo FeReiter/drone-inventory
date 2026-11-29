@@ -48,7 +48,7 @@ describe('LoanForm', () => {
     select('#loan-group', 2);
     submit();
     const request = http.expectOne({ method: 'POST', url: '/api/loans' });
-    expect(request.request.body).toEqual({ droneId: 1, studentGroupId: 4 });
+    expect(request.request.body).toEqual({ droneId: 1, studentGroupId: 4, loanItems: [] });
     request.flush({ id: 9 });
     load();
     fixture.detectChanges();
@@ -71,6 +71,54 @@ describe('LoanForm', () => {
     expect(host.querySelector('[role=status]')!.textContent).toBe('');
     http.verify();
   });
+
+  it.each([[4, 8], [0, 0]])('sends quantities %i and %i without item IDs', async (battery, propeller) => {
+    const { http, host, select, submit, load } = await setup();
+    select('#loan-drone', 1);
+    select('#loan-group', 1);
+    expect(host.querySelectorAll('input[type=number]')).toHaveLength(2);
+    setQuantity(host, '#loan-battery', battery);
+    setQuantity(host, '#loan-propeller', propeller);
+    submit();
+    const request = http.expectOne('/api/loans');
+    expect(request.request.body).toEqual({
+      droneId: 1, studentGroupId: 3,
+      loanItems: battery ? [{ type: 'Battery', quantity: battery }, { type: 'Propeller', quantity: propeller }] : [],
+    });
+    request.flush({ id: 8 });
+    load();
+    http.verify();
+  });
+
+  it.each([-1, 1.5, 2147483648])('rejects invalid quantity %s', async (quantity) => {
+    const { http, host, select, submit } = await setup();
+    select('#loan-drone', 1);
+    select('#loan-group', 1);
+    setQuantity(host, '#loan-battery', quantity);
+    submit();
+    http.expectNone('/api/loans');
+    expect(host.querySelector('[role=alert]')!.textContent).toContain('Battery');
+    http.verify();
+  });
+
+  it('shows a LoanItem field error from the backend', async () => {
+    const { fixture, http, host, select, submit } = await setup();
+    select('#loan-drone', 1);
+    select('#loan-group', 1);
+    setQuantity(host, '#loan-propeller', 8);
+    submit();
+    http.expectOne('/api/loans').flush({ errors: { 'loanItems[0].quantity': ['Menge überprüfen.'] } },
+      { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+    expect(host.querySelector('[role=alert]')!.textContent).toContain('Menge überprüfen.');
+    http.verify();
+  });
+
+  function setQuantity(host: HTMLElement, selector: string, value: number) {
+    const input = host.querySelector<HTMLInputElement>(selector)!;
+    input.value = String(value);
+    input.dispatchEvent(new Event('input'));
+  }
 
   it('requires both selections before saving', async () => {
     const { http, host, submit } = await setup();
