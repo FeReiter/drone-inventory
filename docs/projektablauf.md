@@ -1179,3 +1179,36 @@ und Normalisierung sowie das leere Ergebnis bei jedem Feldfehler.
 Backend-Build mit SDK 10.0.401 und 60 Tests erfolgreich. Angular-Build
 und 17 Tests erfolgreich. npm Audit meldete 0 Befunde. Strikte
 OpenSpec-Validierung und Git-Diff-Prüfungen erfolgreich.
+
+## Task 3.1 – Loan mit API und SQLite erstellen
+
+[Issue #16](https://github.com/FeReiter/drone-inventory/issues/16) verbindet
+REQ-004, REQ-005 und REQ-006 auf `feat/16-create-loan` mit dem Endpunkt
+`POST /api/loans`. `LoanEndpoints.cs` prüft beide IDs und die LoanItems,
+prüft Referenzen und Verfügbarkeit in einer SQLite-Schreibtransaktion und
+speichert die Loan samt normalisierten Positionen in derselben Transaktion.
+Der gemeinsame ProblemDetails-Vertrag liefert bei Feldfehlern 400, bei
+fehlenden Referenzen 404 und bei einer aktiven Loan 409. Der technische
+Fehlerpfad bleibt der gemeinsamen Fehlerbehandlung überlassen.
+`Program.cs` registriert die Route.
+
+Beispiel für bereits vorhandene IDs 1:
+
+```bash
+curl -i http://localhost:5250/api/loans -H 'Content-Type: application/json' \
+  -d '{"droneId":1,"studentGroupId":1,"loanItems":[{"type":"Battery","quantity":4},{"type":"Propeller","quantity":8}]}'
+```
+
+HTTP 201 liefert `id`, `droneId`, `studentGroupId`, `loanDate`,
+`returnDate`, `status` und `loanItems`. Die API verwendet das Datum der
+Wiener Uhr, setzt Active und überträgt ReturnDate als null. Auch eine Loan
+ohne Positionen ist gültig. Das OpenSpec-Design hält den Vertrag fest.
+
+`LoanEndpointsTests.cs` prüft das Beispiel mit echter SQLite-Datei und
+fester Wiener Uhr an der UTC-Tagesgrenze, eine weitere Drone für dieselbe
+StudentGroup, den abgeleiteten Status, 400/404/409 ohne Teilzeilen und
+das Weglassen von Nullpositionen. Das separate Review prüfte den
+Transaktionsumfang und den Ablauf zwischen Validierung und Speicherung.
+Backend-Build mit SDK 10.0.401 und 80 Tests erfolgreich. Angular-Build
+und 17 Tests erfolgreich. npm Audit meldete 0 Befunde. Strikte
+OpenSpec-Validierung und Git-Diff-Prüfungen erfolgreich.
