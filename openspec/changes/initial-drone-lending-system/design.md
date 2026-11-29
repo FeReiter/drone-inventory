@@ -61,6 +61,9 @@ GET `/api/loans/active` liefert HTTP 200 mit einer Liste aus `id`,
 `droneName`, `studentGroupName`, `loanDate`, `batteryQuantity` und
 `propellerQuantity`. Fehlende Positionen erscheinen mit Menge 0.
 
+POST `/api/loans/{id}/return` wird ohne Body aufgerufen. HTTP 200 liefert
+`id`, `status` (Returned) und `returnDate`.
+
 ### Domänenmodell und Grenzen
 
 | Entity | Attribute |

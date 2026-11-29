@@ -13,6 +13,7 @@ public static class LoanEndpoints
     {
         app.MapPost("/api/loans", CreateAsync);
         app.MapGet("/api/loans/active", ListActiveAsync);
+        app.MapPost("/api/loans/{id:int}/return", ReturnAsync);
     }
 
     private static async Task<Results<Created<CreatedLoan>, ValidationProblem, ProblemHttpResult>> CreateAsync(
@@ -95,6 +96,39 @@ public static class LoanEndpoints
                     .Select(item => (int?)item.Quantity).FirstOrDefault() ?? 0);
         return TypedResults.Ok(await loans.ToListAsync(cancellationToken));
     }
+
+    private static async Task<Results<Ok<ReturnedLoan>, ProblemHttpResult>> ReturnAsync(
+        int id, DroneInventoryDbContext db, ViennaCalendar calendar, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var loan = await db.Loans.SingleOrDefaultAsync(loan => loan.Id == id, cancellationToken);
+        if (loan is null)
+        {
+            return TypedResults.Problem(statusCode: 404, title: "Loan nicht gefunden",
+                detail: "Die angegebene Loan existiert nicht.");
+        }
+
+        if (loan.Status != LoanStatus.Active)
+        {
+            return TypedResults.Problem(statusCode: 409, title: "Loan bereits zurückgegeben",
+                detail: "Für diese Loan wurde bereits eine Rückgabe gespeichert.");
+        }
+
+        var returnDate = calendar.Today();
+        if (returnDate < loan.LoanDate)
+        {
+            return TypedResults.Problem(statusCode: 400, title: "Ungültiges Rückgabedatum",
+                detail: "ReturnDate liegt vor LoanDate.");
+        }
+
+        loan.Status = LoanStatus.Returned;
+        loan.ReturnDate = returnDate;
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return TypedResults.Ok(new ReturnedLoan(loan.Id, loan.Status.ToString(), returnDate));
+    }
+
+    public sealed record ReturnedLoan(int Id, string Status, DateOnly ReturnDate);
 
     public sealed record ActiveLoan(int Id, string DroneName, string StudentGroupName, DateOnly LoanDate,
         int BatteryQuantity, int PropellerQuantity);
