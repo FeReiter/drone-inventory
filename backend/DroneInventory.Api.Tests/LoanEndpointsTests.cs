@@ -413,6 +413,32 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
         await AssertAvailabilityAsync("Loaned");
     }
 
+    [Fact]
+    public async Task HistoryReadsReturnedLoansAfterReopeningAndShowsMissingTypesAsZero()
+    {
+        Assert.Empty((await client.GetFromJsonAsync<LoanEndpoints.HistoricalLoan[]>("/api/loans/history"))!);
+        using var created = await PostAsync(drone.Id, group.Id,
+            """[{"type":"Battery","quantity":4},{"type":"Propeller","quantity":8}]""");
+        var original = (await created.Content.ReadFromJsonAsync<LoanEndpoints.CreatedLoan>())!;
+        using var partial = await PostAsync(secondDrone.Id, group.Id, """[{"type":"Propeller","quantity":3}]""");
+        var partialLoan = (await partial.Content.ReadFromJsonAsync<LoanEndpoints.CreatedLoan>())!;
+        clock.UtcNow = clock.UtcNow.AddDays(1);
+        using var returned = await ReturnAsync(original.Id);
+        Assert.Equal(HttpStatusCode.OK, returned.StatusCode);
+        using var secondReturn = await ReturnAsync(partialLoan.Id);
+        Assert.Equal(HttpStatusCode.OK, secondReturn.StatusCode);
+        using var active = await PostAsync(drone.Id, group.Id);
+        Assert.Equal(HttpStatusCode.Created, active.StatusCode);
+
+        var history = await client.GetFromJsonAsync<LoanEndpoints.HistoricalLoan[]>("/api/loans/history");
+        Assert.NotNull(history);
+        Assert.Equal(2, history.Length);
+        Assert.Contains(new LoanEndpoints.HistoricalLoan(original.Id, "TELLO-07", "Group 3",
+            new DateOnly(2026, 8, 19), new DateOnly(2026, 8, 20), "Returned", 4, 8), history);
+        Assert.Contains(new LoanEndpoints.HistoricalLoan(partialLoan.Id, "TELLO-02", "Group 3",
+            new DateOnly(2026, 8, 19), new DateOnly(2026, 8, 20), "Returned", 0, 3), history);
+    }
+
     private sealed class ConcurrentLoanConnections : DbConnectionInterceptor
     {
         private readonly TaskCompletionSource bothOpened = new(TaskCreationOptions.RunContinuationsAsynchronously);

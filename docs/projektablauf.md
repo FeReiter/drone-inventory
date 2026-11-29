@@ -1340,3 +1340,16 @@ und liest Active, ReturnDate null, unveränderte LoanItems und Loaned erneut.
 
 Beide Builds erfolgreich. 88 Backend- und 31 Angular-Tests bestanden. Beide Rückgabetests bestanden in drei zusätzlichen Läufen. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
 Git-Diff-Prüfungen und separates Review erfolgreich.
+
+## Task 5.2 – Ausleihhistorie über die API anzeigen
+
+[Issue #25](https://github.com/FeReiter/drone-inventory/issues/25) auf .
+
+REQ-010. GET /api/loans/history liefert nur Returned Loans einschließlich
+Id, Drone, StudentGroup, LoanDate, ReturnDate, Status und beider Mengen.
+Fehlende Positionen zählen als 0. Der HTTP-Test liest über eine neu geöffnete
+ungepoolte SQLite-Verbindung zwei persistierte Rückgaben, einschließlich 4/8
+und 0/3, und schließt eine neue aktive Loan derselben Drone aus.
+
+Beide Builds erfolgreich. 89 Backend- und 31 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
+Git-Diff-Prüfungen und separates Review erfolgreich.
