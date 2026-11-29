@@ -13,6 +13,7 @@ public static class LoanEndpoints
     {
         app.MapPost("/api/loans", CreateAsync);
         app.MapGet("/api/loans/active", ListActiveAsync);
+        app.MapGet("/api/loans/history", ListHistoryAsync);
         app.MapPost("/api/loans/{id:int}/return", ReturnAsync);
     }
 
@@ -96,6 +97,26 @@ public static class LoanEndpoints
                     .Select(item => (int?)item.Quantity).FirstOrDefault() ?? 0);
         return TypedResults.Ok(await loans.ToListAsync(cancellationToken));
     }
+
+    private static async Task<Ok<List<HistoricalLoan>>> ListHistoryAsync(
+        DroneInventoryDbContext db, CancellationToken cancellationToken)
+    {
+        var loans =
+            from loan in db.Loans
+            where loan.Status == LoanStatus.Returned
+            join drone in db.Drones on loan.DroneId equals drone.Id
+            join studentGroup in db.StudentGroups on loan.StudentGroupId equals studentGroup.Id
+            select new HistoricalLoan(loan.Id, drone.Name, studentGroup.Name, loan.LoanDate, loan.ReturnDate,
+                "Returned",
+                db.LoanItems.Where(item => item.LoanId == loan.Id && item.Type == LoanItemType.Battery)
+                    .Select(item => (int?)item.Quantity).FirstOrDefault() ?? 0,
+                db.LoanItems.Where(item => item.LoanId == loan.Id && item.Type == LoanItemType.Propeller)
+                    .Select(item => (int?)item.Quantity).FirstOrDefault() ?? 0);
+        return TypedResults.Ok(await loans.ToListAsync(cancellationToken));
+    }
+
+    public sealed record HistoricalLoan(int Id, string DroneName, string StudentGroupName, DateOnly LoanDate,
+        DateOnly? ReturnDate, string Status, int BatteryQuantity, int PropellerQuantity);
 
     private static async Task<Results<Ok<ReturnedLoan>, ProblemHttpResult>> ReturnAsync(
         int id, DroneInventoryDbContext db, ViennaCalendar calendar, CancellationToken cancellationToken)

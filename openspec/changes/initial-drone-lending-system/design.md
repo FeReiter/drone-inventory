@@ -64,6 +64,10 @@ GET `/api/loans/active` liefert HTTP 200 mit einer Liste aus `id`,
 POST `/api/loans/{id}/return` wird ohne Body aufgerufen. HTTP 200 liefert
 `id`, `status` (Returned) und `returnDate`.
 
+GET `/api/loans/history` liefert HTTP 200 mit denselben Feldern wie
+die aktive Liste sowie `returnDate` und `status` (Returned). Die Liste
+enthält ausschließlich zurückgegebene Loans.
+
 ### Domänenmodell und Grenzen
 
 | Entity | Attribute |
