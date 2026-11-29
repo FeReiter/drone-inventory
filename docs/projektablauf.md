@@ -1090,3 +1090,30 @@ Backend-Build mit SDK 10.0.401 ohne Warnungen und Fehler, 45 Backend-Tests
 bestanden. Angular-Build und 2 Frontend-Tests bestanden. Strikte OpenSpec-
 Validierung und Git-Diff-Prüfungen erfolgreich. Separates Review ohne
 blockierende Befunde. npm Audit meldete 0 Befunde bei unverändertem Lockfile.
+
+## Task 2.4 – Drone im Angular-Formular anlegen
+
+[Issue #12](https://github.com/FeReiter/drone-inventory/issues/12) setzt den
+Oberflächenteil von REQ-001 auf `feat/12-drone-form` um. Das Formular sendet
+den getrimmten `name` und den unveränderten Freitext `description` per
+`POST /api/drones`. Es prüft die Namenslänge nach dem Trimmen, zeigt
+`errors.name` aus HTTP 400 an und behält bei Fehlern die Eingabe. Nach
+Erfolg erscheint eine Bestätigung. Während der Anfrage ist die Aktion gesperrt.
+
+`drone-form.ts` enthält Formular und Anfrage. `app.ts` und `app.html` binden
+das Formular ein. `app.config.ts` registriert HttpClient. `angular.json`
+und `proxy.conf.json` leiten lokale API-Aufrufe an Port 5250 weiter. Die
+bestehenden App-Tests verwenden dieselbe HttpClient-Registrierung.
+
+Backend nach dem Abschnitt zu Task 2.1 starten. Danach im Frontend-Ordner
+`npm start` ausführen, http://localhost:4200 öffnen und unter „Drone anlegen“
+Name und optional Beschreibung eingeben. Mit „Anlegen“ speichern.
+
+Die sechs neuen HTTP-Komponententestfälle prüfen 1 und 100 Zeichen mit
+Trimming, Pflichtfeld, Leerzeichen, 101 Zeichen und Backend-Feldfehler.
+Sie prüfen auch den exakten Request, die Bestätigung und den Erhalt der
+Eingabe nach HTTP 400. Angular-Build erfolgreich, 8 Tests bestanden.
+Backend-Build mit SDK 10.0.401 erfolgreich, 45 Tests bestanden. npm Audit
+meldete 0 Befunde. Strikte OpenSpec-Validierung und Git-Diff-Prüfungen
+waren erfolgreich. Das separate Review prüfte die Produktionsverdrahtung,
+den HTTP-Vertrag, die Fehleranzeige und die vorhandenen Tests.
