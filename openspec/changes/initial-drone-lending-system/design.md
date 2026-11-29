@@ -42,6 +42,9 @@ oder Löschfunktionen ergänzt. Exakte JSON-Feldnamen der Erfolgsantworten werde
 dem jeweiligen API-Task im Design konkretisiert, ohne das spezifizierte Verhalten
 zu ändern. Ein fehlgeschlagener Loan-Versuch darf keine Teil-Loan hinterlassen.
 
+POST `/api/drones` erwartet `name` und optional `description`. Bei Erfolg
+antwortet die API mit HTTP 201 und `id`, `name`, `description`.
+
 ### Domänenmodell und Grenzen
 
 | Entity | Attribute |

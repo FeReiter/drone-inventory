@@ -1,3 +1,4 @@
+using DroneInventory.Api.Endpoints;
 using DroneInventory.Api.Errors;
 using DroneInventory.Api.Persistence;
 using DroneInventory.Api.Time;
@@ -25,5 +26,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.MapDroneEndpoints();
 
 app.Run();

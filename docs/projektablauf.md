@@ -1006,3 +1006,49 @@ ASP.NET-Core-Pruning-Daten. Für Backend-Build und Tests wurde das vorhandene
 lokale SDK 10.0.401 verwendet. Es wurden keine Abhängigkeiten aktualisiert.
 
 Task 1.4 ist auf dem Feature-Branch geprüft. Review und Merge stehen aus.
+
+## Task 2.1 – Drone über die API anlegen
+
+Issue [#9](https://github.com/FeReiter/drone-inventory/issues/9) ordnet
+Task 2.1 dem Szenario „Drone mit Beschreibung anlegen“ und den
+Namensszenarien aus REQ-001 zu.
+
+`POST /api/drones` empfängt `name` und optional `description`. Der Handler
+in `Endpoints/DroneEndpoints.cs` trimmt den Namen, validiert seine Länge und
+speichert den Freitext unverändert. Die Antwort enthält mit HTTP 201 die
+generierte `id`, `name` und `description`. Namensfehler liefern HTTP 400
+mit `errors.name`. `Program.cs` bindet die Route ein. Der JSON-Vertrag
+steht im OpenSpec-Design. Die SQLite-Migration wird wie im Abschnitt zur
+ersten Migration beschrieben vor dem API-Start angewendet.
+
+`DroneCreationTests.cs` testet die HTTP-Route mit einer frisch migrierten
+SQLite-Datei. Die acht Fälle prüfen das TELLO-Beispiel, doppelte getrimmte
+Namen, fehlenden, leeren und ungültig langen Namen, ausbleibende Speicherung
+nach Fehlern sowie die gültigen Längengrenzen mit Sonderzeichen.
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `dotnet build backend/DroneInventory.Api` mit SDK 10.0.401 | Erfolgreich, 0 Warnungen, 0 Fehler |
+| `dotnet test backend/DroneInventory.Api.Tests` | 34 bestanden |
+| `npm run build` und `npm test -- --watch=false` | Build erfolgreich, 2 Tests bestanden |
+| `npm audit --json` | Aktuell 0 Befunde. PR #35 dokumentierte 12 High-Befunde. Der Lockfile blieb unverändert. |
+| Strikte OpenSpec-Validierung und Git-Diff-Prüfungen | Erfolgreich |
+
+Praktische Prüfung mit installiertem `dotnet-ef` 10.0.14. Migration und
+API-Start erfolgen im selben Ordner, damit beide dieselbe SQLite-Datei verwenden.
+
+```bash
+cd backend/DroneInventory.Api
+dotnet ef database update
+dotnet run --launch-profile http
+```
+
+In einem zweiten Terminal:
+
+```bash
+curl -i http://localhost:5250/api/drones -H 'Content-Type: application/json' \
+  -d '{"name":"TELLO-07","description":"SSID: TELLO-9FA21B, rechter Propellerschutz beschädigt"}'
+```
+
+Der Prüfaufruf gegen das gestartete Backend mit frisch migrierter temporärer
+Datei ergab HTTP 201, Id 1 und den unveränderten Beschreibungstext.
