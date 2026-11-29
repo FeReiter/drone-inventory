@@ -1,0 +1,191 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using DroneInventory.Api.Endpoints;
+using DroneInventory.Api.Errors;
+using DroneInventory.Api.Persistence;
+using DroneInventory.Api.Time;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace DroneInventory.Api.Tests;
+
+public sealed class LoanEndpointsTests : IAsyncLifetime
+{
+    private readonly string database = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.sqlite");
+    private WebApplication app = null!;
+    private HttpClient client = null!;
+    private Drone drone = null!;
+    private Drone secondDrone = null!;
+    private StudentGroup group = null!;
+
+    public async Task InitializeAsync()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Services.AddApiProblemDetails();
+        builder.Services.AddSingleton<TimeProvider, FixedTimeProvider>();
+        builder.Services.AddSingleton<ViennaCalendar>();
+        builder.Services.AddDbContext<DroneInventoryDbContext>(options =>
+            options.UseSqlite($"Data Source={database};Pooling=False;Foreign Keys=True"));
+        app = builder.Build();
+        app.UseApiProblemDetails();
+        app.MapLoanEndpoints();
+        app.MapDroneEndpoints();
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<DroneInventoryDbContext>();
+        await db.Database.MigrateAsync();
+        drone = new Drone { Name = "TELLO-07" };
+        secondDrone = new Drone { Name = "TELLO-02" };
+        group = new StudentGroup { Name = "Group 3" };
+        db.AddRange(drone, secondDrone, group);
+        await db.SaveChangesAsync();
+        await app.StartAsync();
+        client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+    }
+
+    [Fact]
+    public async Task PersistsLoanWithViennaDateAndItemsAndAllowsAnotherDroneForSameGroup()
+    {
+        using var response = await PostAsync(drone.Id, group.Id,
+            """[{"type":"Battery","quantity":4},{"type":"Propeller","quantity":8}]""");
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var id = body.GetProperty("id").GetInt32();
+        Assert.True(id > 0);
+        Assert.Equal(drone.Id, body.GetProperty("droneId").GetInt32());
+        Assert.Equal(group.Id, body.GetProperty("studentGroupId").GetInt32());
+        Assert.Equal("2026-08-19", body.GetProperty("loanDate").GetString());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("returnDate").ValueKind);
+        Assert.Equal("Active", body.GetProperty("status").GetString());
+        Assert.Equal(2, body.GetProperty("loanItems").GetArrayLength());
+
+        using var second = await PostAsync(secondDrone.Id, group.Id);
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<DroneInventoryDbContext>();
+        var stored = await db.Loans.SingleAsync(loan => loan.Id == id);
+        Assert.Equal(drone.Id, stored.DroneId);
+        Assert.Equal(group.Id, stored.StudentGroupId);
+        Assert.Equal(new DateOnly(2026, 8, 19), stored.LoanDate);
+        Assert.Null(stored.ReturnDate);
+        Assert.Equal(LoanStatus.Active, stored.Status);
+        Assert.Equal(2, await db.Loans.CountAsync(loan => loan.StudentGroupId == group.Id));
+        var items = await db.LoanItems.Where(item => item.LoanId == id).ToListAsync();
+        Assert.Equal(2, items.Count);
+        Assert.Contains(items, item => item.Type == LoanItemType.Battery && item.Quantity == 4);
+        Assert.Contains(items, item => item.Type == LoanItemType.Propeller && item.Quantity == 8);
+        var drones = await client.GetFromJsonAsync<DroneEndpoints.ListedDrone[]>("/api/drones");
+        Assert.Contains(drones!, item => item.Id == drone.Id && item.Availability == "Loaned");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("[]")]
+    [InlineData("""[{"type":"Battery","quantity":0},{"type":"Propeller","quantity":0}]""")]
+    public async Task AcceptsEmptyAndZeroQuantitiesWithoutStoringItems(string? items)
+    {
+        using var response = await PostAsync(drone.Id, group.Id, items);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(0, body.GetProperty("loanItems").GetArrayLength());
+        await AssertCountsAsync(1, 0);
+    }
+
+    [Theory]
+    [InlineData("""[{"type":"Battery","quantity":-1},{"type":"Propeller","quantity":8}]""", "loanItems[0].quantity")]
+    [InlineData("""[{"type":"Battery","quantity":4},{"type":"Propeller","quantity":1.5}]""", "loanItems[1].quantity")]
+    [InlineData("""[{"type":"Cable","quantity":1}]""", "loanItems[0].type")]
+    [InlineData("""[{"type":"Battery","quantity":0},{"type":"Battery","quantity":3}]""", "loanItems[1].type")]
+    [InlineData("""[{"type":"Propeller","quantity":2},{"type":"Propeller","quantity":3}]""", "loanItems[1].type")]
+    [InlineData("""[{"type":"Battery","quantity":2},{"type":"Battery","quantity":3}]""", "loanItems[1].type")]
+    [InlineData("""[{"type":"Propeller","quantity":3},{"type":"Propeller","quantity":0}]""", "loanItems[1].type")]
+    [InlineData("""[{"type":"Battery","quantity":2147483648}]""", "loanItems[0].quantity")]
+    [InlineData("""[{"type":"Battery","quantity":"1"}]""", "loanItems[0].quantity")]
+    [InlineData("""[{"type":"Battery"}]""", "loanItems[0].quantity")]
+    [InlineData("""[null]""", "loanItems[0]")]
+    [InlineData("""{}""", "loanItems")]
+    public async Task RejectsInvalidItemsWithFieldErrorAndNoPartialRows(string items, string field)
+    {
+        using var response = await PostAsync(drone.Id, group.Id, items);
+        var problem = await AssertProblemAsync(response, HttpStatusCode.BadRequest);
+        Assert.NotEmpty(problem.GetProperty("errors").GetProperty(field).EnumerateArray());
+        await AssertCountsAsync(0, 0);
+    }
+
+    [Fact]
+    public async Task RejectsMissingIdsWithFieldErrors()
+    {
+        using var response = await client.PostAsJsonAsync("/api/loans", new { });
+        var problem = await AssertProblemAsync(response, HttpStatusCode.BadRequest);
+        var errors = problem.GetProperty("errors");
+        Assert.True(errors.TryGetProperty("droneId", out _));
+        Assert.True(errors.TryGetProperty("studentGroupId", out _));
+        await AssertCountsAsync(0, 0);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RejectsUnknownReferencesWithoutPersisting(bool unknownDrone)
+    {
+        using var response = await PostAsync(unknownDrone ? int.MaxValue : drone.Id, unknownDrone ? group.Id : int.MaxValue);
+        await AssertProblemAsync(response, HttpStatusCode.NotFound);
+        await AssertCountsAsync(0, 0);
+    }
+
+    [Fact]
+    public async Task RejectsSecondLoanWithoutChangingOriginal()
+    {
+        using var first = await PostAsync(drone.Id, group.Id);
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        using var second = await PostAsync(drone.Id, group.Id, """[{"type":"Battery","quantity":4}]""");
+        await AssertProblemAsync(second, HttpStatusCode.Conflict);
+        await AssertCountsAsync(1, 0);
+    }
+
+    private async Task<HttpResponseMessage> PostAsync(int droneId, int groupId, string? items = null)
+    {
+        var itemsProperty = items is null ? "" : $",\"loanItems\":{items}";
+        using var content = new StringContent(
+            $"{{\"droneId\":{droneId},\"studentGroupId\":{groupId}{itemsProperty}}}",
+            Encoding.UTF8, "application/json");
+        return await client.PostAsync("/api/loans", content);
+    }
+
+    private static async Task<JsonElement> AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status)
+    {
+        Assert.Equal(status, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal((int)status, problem.GetProperty("status").GetInt32());
+        Assert.False(string.IsNullOrWhiteSpace(problem.GetProperty("title").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(problem.GetProperty("detail").GetString()));
+        return problem;
+    }
+
+    private async Task AssertCountsAsync(int loans, int items)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<DroneInventoryDbContext>();
+        Assert.Equal(loans, await db.Loans.CountAsync());
+        Assert.Equal(items, await db.LoanItems.CountAsync());
+    }
+
+    public async Task DisposeAsync()
+    {
+        client?.Dispose();
+        await app.DisposeAsync();
+        File.Delete(database);
+    }
+
+    private sealed class FixedTimeProvider : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2026, 8, 18, 22, 30, 0, TimeSpan.Zero);
+    }
+}

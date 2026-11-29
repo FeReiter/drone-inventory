@@ -52,6 +52,11 @@ POST `/api/student-groups` erwartet `name` und liefert HTTP 201 mit `id`
 und `name`. GET `/api/student-groups` liefert HTTP 200 mit einer Liste
 derselben Felder zur Auswahl.
 
+POST `/api/loans` erwartet `droneId`, `studentGroupId` und optional
+`loanItems` mit `type` und `quantity`. HTTP 201 enthält `id`, `droneId`,
+`studentGroupId`, `loanDate`, `returnDate`, `status` und die normalisierten
+`loanItems` mit `type` und `quantity`.
+
 ### Domänenmodell und Grenzen
 
 | Entity | Attribute |
@@ -79,6 +84,8 @@ verteilte ID-Vergabe erforderlich ist. Dies ist keine zusätzliche PDF-Anforderu
 Loan.ReturnDate ist vor der Rückgabe nullable. Datumswerte werden als DateOnly modelliert; die bestätigte Datumsermittlung steht unten.
 
 Loan-Erstellung speichert Loan und sämtliche LoanItems in einer Transaktion.
+SQLite erwirbt beim Start der Schreibtransaktion die Schreibsperre. Damit
+prüft der zweite Versuch die Verfügbarkeit erst nach dem Commit des ersten.
 Referenzen, Type und Quantity werden im Backend geprüft. Datenbankbedingungen
 für erlaubte Status-/Type-Werte und ganzzahlige, nichtnegative Quantity ergänzen
 die Validierung; Tests nutzen echtes SQLite statt eines vereinfachten In-Memory-
