@@ -48,6 +48,10 @@ antwortet die API mit HTTP 201 und `id`, `name`, `description`.
 GET `/api/drones` liefert HTTP 200 mit einer Liste aus `id`, `name`,
 `description` und `availability` (Available oder Loaned).
 
+POST `/api/student-groups` erwartet `name` und liefert HTTP 201 mit `id`
+und `name`. GET `/api/student-groups` liefert HTTP 200 mit einer Liste
+derselben Felder zur Auswahl.
+
 ### Domänenmodell und Grenzen
 
 | Entity | Attribute |
