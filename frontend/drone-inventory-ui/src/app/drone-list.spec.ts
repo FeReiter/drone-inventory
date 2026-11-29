@@ -15,6 +15,7 @@ describe('Drone list in App', () => {
     const initial = http.match({ method: "GET", url: "/api/drones" });
     initial[1].flush([]);
     http.expectOne("/api/student-groups").flush([]);
+    http.expectOne("/api/loans/active").flush([]);
     const list = initial[0];
     return { fixture, host: fixture.nativeElement as HTMLElement, http, list };
   }
@@ -27,7 +28,7 @@ describe('Drone list in App', () => {
     ];
     list.flush(drones);
     fixture.detectChanges();
-    const rows = host.querySelectorAll('tbody tr');
+    const rows = host.querySelectorAll('app-drone-list tbody tr');
     expect(rows[0].textContent).toContain('TELLO-02Freitext AAvailable');
     expect(rows[1].textContent).toContain('TELLO-07Freitext BLoaned');
 
@@ -43,8 +44,8 @@ describe('Drone list in App', () => {
     http.expectOne("/api/student-groups").flush([]);
     reloaded[0].flush([...drones, added]);
     fixture.detectChanges();
-    expect(host.querySelectorAll('tbody tr')).toHaveLength(3);
-    expect(host.querySelector('tbody')!.textContent).toContain('TELLO-09');
+    expect(host.querySelectorAll('app-drone-list tbody tr')).toHaveLength(3);
+    expect(host.querySelector('app-drone-list tbody')!.textContent).toContain('TELLO-09');
     http.verify();
   });
 
