@@ -1,0 +1,68 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ActiveLoanList } from './active-loan-list';
+import { App } from './app';
+
+describe('Active loans in App', () => {
+  it('shows a load error and retries the active list', () => {
+    TestBed.configureTestingModule({
+      imports: [ActiveLoanList],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(ActiveLoanList);
+    const http = TestBed.inject(HttpTestingController);
+    const host: HTMLElement = fixture.nativeElement;
+    fixture.detectChanges();
+    http.expectOne('/api/loans/active').flush(null, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+    expect(host.querySelector('[role=alert]')).not.toBeNull();
+    host.querySelector('button')!.click();
+    http.expectOne('/api/loans/active').flush([]);
+    fixture.detectChanges();
+    expect(host.textContent).toContain('keine aktiven Loans');
+    http.verify();
+  });
+
+  it('shows all five columns and reloads after creating a Loan', async () => {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(App);
+    const host: HTMLElement = fixture.nativeElement;
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    const drones = [{ id: 7, name: 'TELLO-07', availability: 'Available' }];
+    const groups = [{ id: 3, name: 'Group 3' }];
+    const row = {
+      id: 9, droneName: 'TELLO-07', studentGroupName: 'Group 3', loanDate: '2026-08-19',
+      batteryQuantity: 4, propellerQuantity: 8,
+    };
+    const initial = http.match('/api/drones');
+    expect(initial).toHaveLength(2);
+    initial.forEach((request) => request.flush(drones));
+    http.expectOne('/api/student-groups').flush(groups);
+    http.expectOne('/api/loans/active').flush([]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    for (const id of ['#loan-drone', '#loan-group']) {
+      const select = host.querySelector<HTMLSelectElement>(id)!;
+      select.selectedIndex = 1;
+      select.dispatchEvent(new Event('change'));
+    }
+    host.querySelector('app-loan-form form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    http.expectOne({ method: 'POST', url: '/api/loans' }).flush({ id: 9 });
+    http.expectOne({ method: 'GET', url: '/api/loans/active' }).flush([row]);
+    const reloaded = http.match('/api/drones');
+    expect(reloaded).toHaveLength(2);
+    reloaded.forEach((request) => request.flush([{ ...drones[0], availability: 'Loaned' }]));
+    http.expectOne('/api/student-groups').flush(groups);
+    fixture.detectChanges();
+    const cells = host.querySelectorAll('app-active-loan-list tbody td');
+    expect(Array.from(cells, (cell) => cell.textContent?.trim())).toEqual([
+      'TELLO-07', 'Group 3', '2026-08-19', '4', '8',
+    ]);
+    http.verify();
+  });
+});

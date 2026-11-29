@@ -1299,3 +1299,15 @@ Abruf per curl http://localhost:5250/api/loans/active.
 
 Beide Builds erfolgreich. 83 Backend- und 29 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
 Git-Diff-Prüfungen und separates Review erfolgreich.
+
+## Task 4.2 – Aktive Loans in Angular anzeigen
+
+[Issue #22](https://github.com/FeReiter/drone-inventory/issues/22) auf .
+
+REQ-007. Die Tabelle „Aktive Loans“ zeigt Drone, StudentGroup, LoanDate und
+beide Mengen. Nach erfolgreichem Anlegen lädt sie neu. Bei Ladefehlern bietet
+sie einen erneuten Abruf. Der App-Komponententest löst den POST im Formular
+aus, erwartet den erneuten GET und prüft die fünf Tabellenwerte.
+
+Beide Builds erfolgreich. 83 Backend- und 31 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
+Git-Diff-Prüfungen und separates Review erfolgreich.

@@ -42,7 +42,7 @@ der betroffenen Funktionstasks, keine erst am Projektende nachgeholten Prüfunge
 ## 4. Aktive Loans
 
 - [x] 4.1 Backend-Abfrage aktiver Loans bereitstellen (REQ-007; nach 3.1). Prüfung: API-Test zeigt StudentGroup, Drone, beide Mengen und LoanDate für Active und schließt Returned aus; fehlende Zubehörtypen erscheinen mit 0 und Datum als Kalendertag. Endpunkt dokumentieren. (GitHub: #21)
-- [ ] 4.2 Angular-Liste aktiver Loans umsetzen (REQ-007; nach 4.1, 3.5). Prüfung: Komponententest zeigt alle Spec-Angaben und aktualisiert die Liste nach einer neuen Loan. Bedienung dokumentieren. (GitHub: #22)
+- [x] 4.2 Angular-Liste aktiver Loans umsetzen (REQ-007; nach 4.1, 3.5). Prüfung: Komponententest zeigt alle Spec-Angaben und aktualisiert die Liste nach einer neuen Loan. Bedienung dokumentieren. (GitHub: #22)
 
 ## 5. Rückgabe und Historie
 
