@@ -1234,3 +1234,23 @@ Backend-Build mit SDK 10.0.401 und 81 Tests erfolgreich. Der Konkurrenztest
 bestand in fünf zusätzlichen gezielten Läufen. Angular-Build und 17 Tests
 erfolgreich. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung und
 Git-Diff-Prüfungen erfolgreich.
+
+## Task 3.6 – Rollback der Loan-Erstellung bei einem SQLite-Schreibfehler
+
+[Issue #18](https://github.com/FeReiter/drone-inventory/issues/18) schließt
+auf `feat/18-loan-rollback` den Rollback-Nachweis für REQ-004 und REQ-006
+ab. `LoanEndpointsTests.cs` installiert ausschließlich in der temporären
+SQLite-Datei einen Trigger. Er bricht das Einfügen der zweiten Zubehörposition
+ab, sobald die Loan und die erste Position in der Transaktion existieren.
+
+Der HTTP-Aufruf muss 500 mit Problem-JSON liefern. Die interne SQLite-Meldung
+erscheint nicht in der Antwort. Nach erneutem Öffnen der Datei sind die
+Tabellen für Loans und LoanItems leer und die API meldet die Drone weiterhin
+als Available. Nach Entfernen des Testtriggers speichert derselbe Request
+eine Loan mit zwei Positionen. Das separate Review prüfte, dass die Auslösung
+hinter dem ersten erfolgreichen Schreibvorgang liegt und die Anwendung
+denselben Transaktions- und Fehlerpfad wie im Betrieb verwendet.
+
+Backend-Build mit SDK 10.0.401 und 82 Tests erfolgreich. Angular-Build und
+17 Tests erfolgreich. npm Audit meldete 0 Befunde. Strikte
+OpenSpec-Validierung und Git-Diff-Prüfungen erfolgreich.
