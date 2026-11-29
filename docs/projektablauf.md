@@ -1326,3 +1326,17 @@ http://localhost:5250/api/loans/1/return für eine vorhandene aktive Loan.
 
 Beide Builds erfolgreich. 86 Backend- und 31 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
 Git-Diff-Prüfungen und separates Review erfolgreich.
+
+## Task 5.6 – Atomare und konkurrierende Rückgaben mit SQLite prüfen
+
+[Issue #24](https://github.com/FeReiter/drone-inventory/issues/24) auf .
+
+REQ-008/009. Der HTTP-Konkurrenztest verwendet zwei gleichzeitig geöffnete,
+ungepoolte SQLite-Verbindungen und unterschiedliche Wiener Kalendertage.
+Genau ein POST liefert 200, der zweite 409. Nach erneutem Lesen sind das Datum
+des Gewinners und die ursprünglichen LoanItems gespeichert. Ein SQLite-Trigger
+löst technisch nach dem UPDATE einen Fehler aus. Der HTTP-Test erwartet 500
+und liest Active, ReturnDate null, unveränderte LoanItems und Loaned erneut.
+
+Beide Builds erfolgreich. 88 Backend- und 31 Angular-Tests bestanden. Beide Rückgabetests bestanden in drei zusätzlichen Läufen. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
+Git-Diff-Prüfungen und separates Review erfolgreich.

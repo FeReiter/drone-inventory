@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -39,6 +40,16 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
                 .AddInterceptors(concurrentConnections));
         app = builder.Build();
         app.UseApiProblemDetails();
+        app.Use(async (context, next) =>
+        {
+            if (DateTimeOffset.TryParse(context.Request.Headers["X-Test-Clock"].ToString(),
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out var instant))
+            {
+                clock.RequestTime.Value = instant;
+            }
+
+            await next(context);
+        });
         app.MapLoanEndpoints();
         app.MapDroneEndpoints();
 
@@ -350,6 +361,58 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
             .OrderBy(item => item.Type));
     }
 
+    [Fact]
+    public async Task ConcurrentReturnsKeepOnlyTheWinnersReturnDate()
+    {
+        using var created = await PostAsync(drone.Id, group.Id, """[{"type":"Battery","quantity":4}]""");
+        var original = (await created.Content.ReadFromJsonAsync<LoanEndpoints.CreatedLoan>())!;
+        using var first = new HttpRequestMessage(HttpMethod.Post, $"/api/loans/{original.Id}/return");
+        using var second = new HttpRequestMessage(HttpMethod.Post, $"/api/loans/{original.Id}/return");
+        first.Headers.Add("X-Test-Clock", "2026-08-19T22:30:00Z");
+        second.Headers.Add("X-Test-Clock", "2026-08-20T22:30:00Z");
+        concurrentConnections.Enabled = true;
+        var results = await Task.WhenAll(client.SendAsync(first), client.SendAsync(second));
+        concurrentConnections.Enabled = false;
+        using var firstResponse = results[0];
+        using var secondResponse = results[1];
+        var connections = concurrentConnections.Opened.ToArray();
+        Assert.Equal(2, connections.Length);
+        Assert.NotSame(connections[0], connections[1]);
+        var success = Assert.Single(results, result => result.StatusCode == HttpStatusCode.OK);
+        await AssertProblemAsync(Assert.Single(results, result => result.StatusCode == HttpStatusCode.Conflict),
+            HttpStatusCode.Conflict);
+        var expected = new DateOnly(2026, 8, ReferenceEquals(success, firstResponse) ? 20 : 21);
+        var body = (await success.Content.ReadFromJsonAsync<LoanEndpoints.ReturnedLoan>())!;
+        Assert.Equal(expected, body.ReturnDate);
+        await AssertStoredLoanAsync(original, LoanStatus.Returned, expected);
+        await AssertAvailabilityAsync("Available");
+    }
+
+    [Fact]
+    public async Task StorageFailureDuringReturnLeavesOriginalLoanAndItemsActive()
+    {
+        using var created = await PostAsync(drone.Id, group.Id, """[{"type":"Battery","quantity":4}]""");
+        var original = (await created.Content.ReadFromJsonAsync<LoanEndpoints.CreatedLoan>())!;
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<DroneInventoryDbContext>();
+            await db.Database.ExecuteSqlRawAsync("""
+                CREATE TRIGGER FailReturn
+                AFTER UPDATE ON Loans
+                WHEN OLD.Status = 'Active' AND NEW.Status = 'Returned' AND NEW.ReturnDate IS NOT NULL
+                BEGIN
+                    SELECT RAISE(FAIL, 'Simulierter SQLite-Rückgabefehler');
+                END;
+                """);
+        }
+
+        using var failed = await ReturnAsync(original.Id);
+        var problem = await AssertProblemAsync(failed, HttpStatusCode.InternalServerError);
+        Assert.DoesNotContain("Simulierter SQLite-Rückgabefehler", problem.GetRawText());
+        await AssertStoredLoanAsync(original, LoanStatus.Active, null);
+        await AssertAvailabilityAsync("Loaned");
+    }
+
     private sealed class ConcurrentLoanConnections : DbConnectionInterceptor
     {
         private readonly TaskCompletionSource bothOpened = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -410,6 +473,7 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
     private sealed class FixedTimeProvider : TimeProvider
     {
         public DateTimeOffset UtcNow { get; set; } = new(2026, 8, 18, 22, 30, 0, TimeSpan.Zero);
-        public override DateTimeOffset GetUtcNow() => UtcNow;
+        public AsyncLocal<DateTimeOffset?> RequestTime { get; } = new();
+        public override DateTimeOffset GetUtcNow() => RequestTime.Value ?? UtcNow;
     }
 }
