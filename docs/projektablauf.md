@@ -1311,3 +1311,18 @@ aus, erwartet den erneuten GET und prüft die fünf Tabellenwerte.
 
 Beide Builds erfolgreich. 83 Backend- und 31 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
 Git-Diff-Prüfungen und separates Review erfolgreich.
+
+## Task 5.1 – Loan über die API zurückgeben
+
+[Issue #23](https://github.com/FeReiter/drone-inventory/issues/23) auf .
+
+REQ-008/009. POST /api/loans/{id}/return ohne Body setzt Status und Wiener
+ReturnDate in einer SQLite-Schreibtransaktion. HTTP 200 liefert Id, Returned
+und das Datum. Die Tests prüfen den Tag an der UTC-Grenze, die erneut
+gelesenen unveränderten Zuordnungen und Mengen, Availability und 400/404/409.
+Wiederholung mit einer später gestellten Uhr und mit oder ohne neue aktive
+Loan überschreibt keine Daten. Aufruf per curl -X POST
+http://localhost:5250/api/loans/1/return für eine vorhandene aktive Loan.
+
+Beide Builds erfolgreich. 86 Backend- und 31 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
+Git-Diff-Prüfungen und separates Review erfolgreich.

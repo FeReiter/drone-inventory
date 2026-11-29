@@ -19,6 +19,7 @@ namespace DroneInventory.Api.Tests;
 public sealed class LoanEndpointsTests : IAsyncLifetime
 {
     private readonly string database = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.sqlite");
+    private readonly FixedTimeProvider clock = new();
     private readonly ConcurrentLoanConnections concurrentConnections = new();
     private WebApplication app = null!;
     private HttpClient client = null!;
@@ -31,7 +32,7 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddApiProblemDetails();
-        builder.Services.AddSingleton<TimeProvider, FixedTimeProvider>();
+        builder.Services.AddSingleton<TimeProvider>(clock);
         builder.Services.AddSingleton<ViennaCalendar>();
         builder.Services.AddDbContext<DroneInventoryDbContext>(options =>
             options.UseSqlite($"Data Source={database};Pooling=False;Foreign Keys=True")
@@ -265,6 +266,90 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
         Assert.Equal(0, second.GetProperty("propellerQuantity").GetInt32());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReturnPreservesOriginalDataAndRejectsRepetition(bool createNewLoan)
+    {
+        using var created = await PostAsync(drone.Id, group.Id,
+            """[{"type":"Battery","quantity":4},{"type":"Propeller","quantity":8}]""");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var original = (await created.Content.ReadFromJsonAsync<LoanEndpoints.CreatedLoan>())!;
+        clock.UtcNow = new DateTimeOffset(2026, 8, 19, 22, 30, 0, TimeSpan.Zero);
+        using var returned = await ReturnAsync(original.Id);
+        Assert.Equal(HttpStatusCode.OK, returned.StatusCode);
+        var json = await returned.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(original.Id, json.GetProperty("id").GetInt32());
+        Assert.Equal("Returned", json.GetProperty("status").GetString());
+        Assert.Equal("2026-08-20", json.GetProperty("returnDate").GetString());
+        await AssertAvailabilityAsync("Available");
+
+        if (createNewLoan)
+        {
+            using var newLoan = await PostAsync(drone.Id, group.Id, """[{"type":"Battery","quantity":1}]""");
+            Assert.Equal(HttpStatusCode.Created, newLoan.StatusCode);
+        }
+
+        clock.UtcNow = clock.UtcNow.AddDays(1);
+        using var repeated = await ReturnAsync(original.Id);
+        await AssertProblemAsync(repeated, HttpStatusCode.Conflict);
+        await AssertAvailabilityAsync(createNewLoan ? "Loaned" : "Available");
+        await AssertStoredLoanAsync(original, LoanStatus.Returned, new DateOnly(2026, 8, 20));
+        if (createNewLoan)
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<DroneInventoryDbContext>();
+            var current = await db.Loans.SingleAsync(loan => loan.Id != original.Id);
+            Assert.Equal(LoanStatus.Active, current.Status);
+            Assert.Null(current.ReturnDate);
+            Assert.Equal(drone.Id, current.DroneId);
+            Assert.Equal(group.Id, current.StudentGroupId);
+            Assert.Equal(new DateOnly(2026, 8, 20), current.LoanDate);
+            var item = await db.LoanItems.SingleAsync(item => item.LoanId == current.Id);
+            Assert.Equal(LoanItemType.Battery, item.Type);
+            Assert.Equal(1, item.Quantity);
+        }
+    }
+
+    [Fact]
+    public async Task ReturnRejectsUnknownIdAndEarlierDateWithoutChangingLoan()
+    {
+        using var created = await PostAsync(drone.Id, group.Id, """[{"type":"Battery","quantity":4}]""");
+        var original = (await created.Content.ReadFromJsonAsync<LoanEndpoints.CreatedLoan>())!;
+        using var missing = await ReturnAsync(int.MaxValue);
+        await AssertProblemAsync(missing, HttpStatusCode.NotFound);
+        await AssertStoredLoanAsync(original, LoanStatus.Active, null);
+        clock.UtcNow = clock.UtcNow.AddDays(-1);
+        using var early = await ReturnAsync(original.Id);
+        await AssertProblemAsync(early, HttpStatusCode.BadRequest);
+        await AssertStoredLoanAsync(original, LoanStatus.Active, null);
+        await AssertAvailabilityAsync("Loaned");
+    }
+
+    private Task<HttpResponseMessage> ReturnAsync(int id) => client.PostAsync($"/api/loans/{id}/return", null);
+
+    private async Task AssertAvailabilityAsync(string expected)
+    {
+        var drones = await client.GetFromJsonAsync<DroneEndpoints.ListedDrone[]>("/api/drones");
+        Assert.Equal(expected, Assert.Single(drones!, item => item.Id == drone.Id).Availability);
+    }
+
+    private async Task AssertStoredLoanAsync(LoanEndpoints.CreatedLoan original, LoanStatus status, DateOnly? returnDate)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<DroneInventoryDbContext>();
+        var stored = await db.Loans.SingleAsync(loan => loan.Id == original.Id);
+        Assert.Equal(original.DroneId, stored.DroneId);
+        Assert.Equal(original.StudentGroupId, stored.StudentGroupId);
+        Assert.Equal(original.LoanDate, stored.LoanDate);
+        Assert.Equal(status, stored.Status);
+        Assert.Equal(returnDate, stored.ReturnDate);
+        var items = await db.LoanItems.Where(item => item.LoanId == original.Id).ToListAsync();
+        Assert.Equal(original.LoanItems.OrderBy(item => item.Type), items
+            .Select(item => new LoanEndpoints.CreatedLoanItem(item.Type.ToString(), item.Quantity))
+            .OrderBy(item => item.Type));
+    }
+
     private sealed class ConcurrentLoanConnections : DbConnectionInterceptor
     {
         private readonly TaskCompletionSource bothOpened = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -324,6 +409,7 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
 
     private sealed class FixedTimeProvider : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => new(2026, 8, 18, 22, 30, 0, TimeSpan.Zero);
+        public DateTimeOffset UtcNow { get; set; } = new(2026, 8, 18, 22, 30, 0, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => UtcNow;
     }
 }
