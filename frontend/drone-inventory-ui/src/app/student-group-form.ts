@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 
@@ -21,6 +21,7 @@ import { finalize } from 'rxjs';
 })
 export class StudentGroupForm {
   private readonly http = inject(HttpClient);
+  readonly created = output<void>();
   protected readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true }),
   });
@@ -49,6 +50,7 @@ export class StudentGroupForm {
         next: (group) => {
           this.form.reset();
           this.success.set(`StudentGroup „${group.name}“ wurde angelegt.`);
+          this.created.emit();
         },
         error: (response: HttpErrorResponse) => {
           const fields = response.status === 400 ? response.error?.errors?.name : undefined;

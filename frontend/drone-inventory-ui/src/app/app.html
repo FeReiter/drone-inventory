@@ -343,7 +343,9 @@
 
 <router-outlet />
 
-<app-drone-form (created)="droneList.reload()" />
+<app-drone-form (created)="droneList.reload(); loanForm.reload()" />
 <app-drone-list #droneList />
 
-<app-student-group-form />
+<app-student-group-form (created)="loanForm.reload()" />
+
+<app-loan-form #loanForm (created)="droneList.reload()" />

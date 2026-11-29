@@ -11,16 +11,21 @@ describe('Drone list in App', () => {
     });
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    return { fixture, host: fixture.nativeElement as HTMLElement, http: TestBed.inject(HttpTestingController) };
+    const http = TestBed.inject(HttpTestingController);
+    const initial = http.match({ method: "GET", url: "/api/drones" });
+    initial[1].flush([]);
+    http.expectOne("/api/student-groups").flush([]);
+    const list = initial[0];
+    return { fixture, host: fixture.nativeElement as HTMLElement, http, list };
   }
 
   it('shows both availabilities and reloads after a successful POST', () => {
-    const { fixture, host, http } = setup();
+    const { fixture, host, http, list } = setup();
     const drones = [
       { id: 1, name: 'TELLO-02', description: 'Freitext A', availability: 'Available' },
       { id: 2, name: 'TELLO-07', description: 'Freitext B', availability: 'Loaned' },
     ];
-    http.expectOne({ url: '/api/drones', method: 'GET' }).flush(drones);
+    list.flush(drones);
     fixture.detectChanges();
     const rows = host.querySelectorAll('tbody tr');
     expect(rows[0].textContent).toContain('TELLO-02Freitext AAvailable');
@@ -32,7 +37,11 @@ describe('Drone list in App', () => {
     host.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
     const added = { id: 3, name: 'TELLO-09', description: null, availability: 'Available' };
     http.expectOne({ url: '/api/drones', method: 'POST' }).flush(added);
-    http.expectOne({ url: '/api/drones', method: 'GET' }).flush([...drones, added]);
+    const reloaded = http.match({ method: "GET", url: "/api/drones" });
+    expect(reloaded).toHaveLength(2);
+    reloaded[1].flush([]);
+    http.expectOne("/api/student-groups").flush([]);
+    reloaded[0].flush([...drones, added]);
     fixture.detectChanges();
     expect(host.querySelectorAll('tbody tr')).toHaveLength(3);
     expect(host.querySelector('tbody')!.textContent).toContain('TELLO-09');
@@ -40,8 +49,8 @@ describe('Drone list in App', () => {
   });
 
   it('shows a load error and supports retry to an empty result', () => {
-    const { fixture, host, http } = setup();
-    http.expectOne('/api/drones').flush(null, { status: 500, statusText: 'Server Error' });
+    const { fixture, host, http, list } = setup();
+    list.flush(null, { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
     expect(host.querySelector('app-drone-list [role=alert]')!.textContent).toContain('nicht geladen');
     host.querySelector<HTMLButtonElement>('app-drone-list button')!.click();
