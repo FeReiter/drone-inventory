@@ -1052,3 +1052,21 @@ curl -i http://localhost:5250/api/drones -H 'Content-Type: application/json' \
 
 Der Prüfaufruf gegen das gestartete Backend mit frisch migrierter temporärer
 Datei ergab HTTP 201, Id 1 und den unveränderten Beschreibungstext.
+
+## Task 2.2 – Drone-Liste über die API abrufen
+
+[Issue #10](https://github.com/FeReiter/drone-inventory/issues/10) setzt
+REQ-002 um. `GET /api/drones` liefert HTTP 200 mit `id`, `name`,
+`description` und `availability`. `DroneEndpoints.cs` ermittelt
+`Loaned` aus einer aktiven Loan und liefert sonst `Available`. Eine
+Returned Loan allein ändert den Status nicht. Das OpenSpec-Design hält den
+JSON-Vertrag fest. Abruf per `curl http://localhost:5250/api/drones`.
+
+`DroneEndpointsTests.cs` prüft über HTTP und migriertes SQLite die leere
+Liste sowie Name, Beschreibung und Verfügbarkeit bei aktiver Loan, Returned
+Loan und ohne Loan. Die bisherigen Anlegetests bleiben in derselben Suite.
+
+Backend-Build mit SDK 10.0.401 ohne Warnungen und Fehler, 36 Backend-Tests
+bestanden. Angular-Build und 2 Frontend-Tests bestanden. Strikte
+OpenSpec-Validierung und Git-Diff-Prüfungen erfolgreich. Separates Review
+ohne Befunde. npm Audit meldete 0 Befunde bei unverändertem Lockfile.

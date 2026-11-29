@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using DroneInventory.Api.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace DroneInventory.Api.Endpoints;
 
@@ -8,6 +9,7 @@ public static class DroneEndpoints
     public static void MapDroneEndpoints(this WebApplication app)
     {
         app.MapPost("/api/drones", CreateAsync);
+        app.MapGet("/api/drones", ListAsync);
     }
 
     private static async Task<Results<Created<CreatedDrone>, ValidationProblem>> CreateAsync(
@@ -28,6 +30,20 @@ public static class DroneEndpoints
         return TypedResults.Created((string?)null, new CreatedDrone(drone.Id, drone.Name, drone.Description));
     }
 
+    private static async Task<Ok<List<ListedDrone>>> ListAsync(
+        DroneInventoryDbContext db, CancellationToken cancellationToken)
+    {
+        var drones = await db.Drones
+            .Select(drone => new ListedDrone(
+                drone.Id, drone.Name, drone.Description,
+                db.Loans.Any(loan => loan.DroneId == drone.Id && loan.Status == LoanStatus.Active)
+                    ? "Loaned"
+                    : "Available"))
+            .ToListAsync(cancellationToken);
+        return TypedResults.Ok(drones);
+    }
+
+    public sealed record ListedDrone(int Id, string Name, string? Description, string Availability);
     public sealed record CreateDroneRequest(string? Name, string? Description);
     public sealed record CreatedDrone(int Id, string Name, string? Description);
 }
