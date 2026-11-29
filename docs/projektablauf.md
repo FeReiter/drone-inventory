@@ -1280,5 +1280,9 @@ zwischen 0 und 2147483647 liegen. Die HTTP-Tests prüfen 4/8, leere und
 Nullmengen, ungültige Mengen und Backend-Feldmeldungen. Zum Ausprobieren
 beide Mengen im Bereich „Loan anlegen“ eingeben und „Ausleihen“ wählen.
 
-Beide Builds erfolgreich. 82 Backend- und 28 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
+Beide Builds erfolgreich. 82 Backend- und 29 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
 Git-Diff-Prüfungen und separates Review erfolgreich.
+
+Das Review identifizierte unvollständige Zahlen wie `1e`. Der Browser kann
+dabei einen leeren Wert und gleichzeitig `validity.badInput` liefern. Das
+Formular prüft diesen Zustand vor der Normalisierung. Der Test deckt ihn ab.

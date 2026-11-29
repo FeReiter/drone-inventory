@@ -22,7 +22,7 @@ interface DroneChoice extends Choice {
       <p role="alert">Die Auswahl konnte nicht geladen werden.</p>
       <button type="button" (click)="reload()">Erneut laden</button>
     }
-    <form (ngSubmit)="save()" novalidate>
+    <form (ngSubmit)="save(batteryInput, propellerInput)" novalidate>
       <p><label for="loan-drone">Drone</label><br>
         <select id="loan-drone" name="drone" [(ngModel)]="droneId" required>
           <option [ngValue]="null">Drone auswählen</option>
@@ -42,10 +42,10 @@ interface DroneChoice extends Choice {
         </select>
       </p>
       <p><label for="loan-battery">Battery</label>
-        <input id="loan-battery" name="battery" type="number" min="0" step="1" [(ngModel)]="battery">
+        <input id="loan-battery" #batteryInput name="battery" type="number" min="0" step="1" [(ngModel)]="battery">
       </p>
       <p><label for="loan-propeller">Propeller</label>
-        <input id="loan-propeller" name="propeller" type="number" min="0" step="1" [(ngModel)]="propeller">
+        <input id="loan-propeller" #propellerInput name="propeller" type="number" min="0" step="1" [(ngModel)]="propeller">
       </p>
       <button type="submit" [disabled]="saving() || loading() || loadError()">Ausleihen</button>
     </form>
@@ -107,7 +107,7 @@ export class LoanForm implements OnInit {
       : choice.name;
   }
 
-  protected save(): void {
+  protected save(batteryInput: HTMLInputElement, propellerInput: HTMLInputElement): void {
     if (this.saving() || this.loading() || this.loadError()) return;
     this.success.set('');
     this.error.set('');
@@ -120,8 +120,9 @@ export class LoanForm implements OnInit {
       { type: 'Battery', quantity: this.battery ?? 0 },
       { type: 'Propeller', quantity: this.propeller ?? 0 },
     ];
-    const invalid = loanItems.find(({ quantity }) =>
-      !Number.isInteger(quantity) || quantity < 0 || quantity > 2147483647);
+    const inputs = [batteryInput, propellerInput];
+    const invalid = loanItems.find(({ quantity }, index) =>
+      inputs[index].validity.badInput || !Number.isInteger(quantity) || quantity < 0 || quantity > 2147483647);
     if (invalid) {
       this.error.set(`${invalid.type}: Gib eine ganze Menge von 0 bis 2147483647 ein.`);
       return;

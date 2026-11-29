@@ -101,6 +101,18 @@ describe('LoanForm', () => {
     http.verify();
   });
 
+  it('rejects unfinished input that the browser reports as an empty bad number', async () => {
+    const { http, host, select, submit } = await setup();
+    select('#loan-drone', 1);
+    select('#loan-group', 1);
+    const input = host.querySelector<HTMLInputElement>('#loan-battery')!;
+    Object.defineProperty(input, 'validity', { value: { badInput: true } });
+    submit();
+    http.expectNone('/api/loans');
+    expect(host.querySelector('[role=alert]')!.textContent).toContain('Battery');
+    http.verify();
+  });
+
   it('shows a LoanItem field error from the backend', async () => {
     const { fixture, http, host, select, submit } = await setup();
     select('#loan-drone', 1);
