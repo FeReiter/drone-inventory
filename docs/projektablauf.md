@@ -1070,3 +1070,23 @@ Backend-Build mit SDK 10.0.401 ohne Warnungen und Fehler, 36 Backend-Tests
 bestanden. Angular-Build und 2 Frontend-Tests bestanden. Strikte
 OpenSpec-Validierung und Git-Diff-Prüfungen erfolgreich. Separates Review
 ohne Befunde. npm Audit meldete 0 Befunde bei unverändertem Lockfile.
+
+## Task 2.3 – StudentGroups über die API anlegen und abrufen
+
+[Issue #11](https://github.com/FeReiter/drone-inventory/issues/11) setzt
+REQ-003 und die Auswahlgrundlage für REQ-004 um. `POST /api/student-groups`
+nimmt `name` entgegen und liefert HTTP 201 mit `id` und `name`.
+`GET /api/student-groups` liefert HTTP 200 mit der Liste derselben Felder.
+`StudentGroupEndpoints.cs` validiert und trimmt Namen. Doppelte Namen bleiben
+anhand ihrer Id unterscheidbar. `Program.cs` bindet beide Routen ein und das
+OpenSpec-Design dokumentiert den Vertrag.
+
+`StudentGroupEndpointsTests.cs` prüft Group 3 und erneuten Abruf über HTTP
+mit SQLite, doppelte Namen, 1 und 100 Zeichen, ungültige Eingaben samt
+Feldfehler und ausbleibender Speicherung. Ein SQLite-Test belegt zwei aktive
+Loans für dieselbe StudentGroup mit unterschiedlichen Drones.
+
+Backend-Build mit SDK 10.0.401 ohne Warnungen und Fehler, 45 Backend-Tests
+bestanden. Angular-Build und 2 Frontend-Tests bestanden. Strikte OpenSpec-
+Validierung und Git-Diff-Prüfungen erfolgreich. Separates Review ohne
+blockierende Befunde. npm Audit meldete 0 Befunde bei unverändertem Lockfile.
