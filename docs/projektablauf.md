@@ -1393,3 +1393,24 @@ unveränderte Historie samt ReturnDate und LoanItems.
 
 Beide Builds erfolgreich. 90 Backend- und 37 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
 Git-Diff-Prüfungen und separates Review erfolgreich.
+
+## Task 6.1 – Browser-Gesamtablauf mit frischer SQLite-Datei prüfen
+
+[Issue #29](https://github.com/FeReiter/drone-inventory/issues/29) auf .
+
+REQ-001 bis REQ-010. scripts/browser-e2e.mjs startet Angular, ASP.NET und
+Firefox über WebDriver BiDi. Der Test migriert eine neue temporäre SQLite-Datei,
+legt TELLO-07 samt Freitext und Group 3 in den Formularen an, erfasst 4 Battery
+und 8 Propeller und prüft Available, Loaned und alle Felder der aktiven Liste.
+Der zweite Tab stellt mit einer veralteten Auswahl einen echten POST und
+erhält HTTP 409. Die Rückgabe aktualisiert Liste, Verfügbarkeit und Historie.
+Ein Backend-Neustart mit derselben Datei und ein neuer Seitenaufruf erhalten
+alle Werte. Die erneute Ausleihe gelingt bei unveränderter Historie.
+
+Der Test lief erfolgreich mit Firefox 160.0, Node.js 26.13.1, SDK 10.0.401
+und dotnet-ef 10.0.14. Chromium konnte auf diesem Rechner die lokale
+Testseite nicht laden. Das Review adressierte zwei unabhängige HTTP-Abrufe,
+indem der Test ihren sichtbaren Abschluss explizit abwartet.
+
+Beide Builds erfolgreich. 90 Backend- und 37 Angular-Tests sowie der Firefox-Gesamttest bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
+Git-Diff-Prüfungen und separates Review erfolgreich.
