@@ -1414,3 +1414,64 @@ indem der Test ihren sichtbaren Abschluss explizit abwartet.
 
 Beide Builds erfolgreich. 90 Backend- und 37 Angular-Tests sowie der Firefox-Gesamttest bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
 Git-Diff-Prüfungen und separates Review erfolgreich.
+
+## Task 6.2 – OpenSpec-Szenarien und Startanleitung abschließend prüfen
+
+[Issue #30](https://github.com/FeReiter/drone-inventory/issues/30) auf .
+
+REQ-001 bis REQ-010. Die folgende Zuordnung nennt für jedes der 30
+OpenSpec-Szenarien einen ausgeführten Test. Die Backend-Klassen stehen in
+`backend/DroneInventory.Api.Tests`. Die Angular-Tests stehen in
+`frontend/drone-inventory-ui/src/app`. „Firefox“ bezeichnet den erfolgreich
+ausgeführten Gesamttest in `scripts/browser-e2e.mjs` mit echter API und
+frischer SQLite-Datei. Alle aufgeführten Nachweise bestanden.
+
+| REQ | OpenSpec-Szenario | Ausgeführter Nachweis |
+| --- | --- | --- |
+| 001 | Drone mit Beschreibung anlegen | `DroneEndpointsTests.StoresDescriptionAndAllowsDuplicateNormalizedNames`, Firefox |
+| 001 | Namen normalisieren und doppelte Namen zulassen | `DroneEndpointsTests.StoresDescriptionAndAllowsDuplicateNormalizedNames`, Duplikat-Auswahl in `loan-form.spec.ts` |
+| 001 | Ungültige Namen ablehnen | `DroneEndpointsTests.RejectsInvalidNamesWithoutPersisting`, Feldfehler in `drone-form.spec.ts` |
+| 001 | Gültige Namensgrenzen akzeptieren | `DroneEndpointsTests.AcceptsNameBoundariesWithSpecialCharacters`, Grenzfälle in `drone-form.spec.ts` |
+| 002 | Verfügbarkeit in der Liste erkennen | `DroneEndpointsTests.ListsAvailabilityFromActiveLoansOnly`, `drone-list.spec.ts`, Firefox |
+| 003 | StudentGroup anlegen | `StudentGroupEndpointsTests.StoresGroupsAndReturnsDuplicateNamesWithDifferentIds`, Firefox |
+| 003 | Namen normalisieren und doppelte Namen zulassen | `StudentGroupEndpointsTests.StoresGroupsAndReturnsDuplicateNamesWithDifferentIds`, Duplikat-Auswahl in `loan-form.spec.ts` |
+| 003 | Ungültige Namen ablehnen | `StudentGroupEndpointsTests.RejectsInvalidNamesWithoutPersisting`, Feldfehler in `student-group-form.spec.ts` |
+| 003 | Gültige Namensgrenzen akzeptieren | `StudentGroupEndpointsTests.AcceptsNameBoundariesWithSpecialCharacters`, Grenzfälle in `student-group-form.spec.ts` |
+| 004 | Verfügbare Drone ausleihen | `LoanEndpointsTests.PersistsLoanWithViennaDateAndItemsAndAllowsAnotherDroneForSameGroup`, Firefox |
+| 004 | Datum aus der Backend-Uhr und Loan ohne Zubehör | `LoanEndpointsTests.AcceptsEmptyAndZeroQuantitiesWithoutStoringItems`, fehlende Positionen |
+| 004 | Unbekannte Referenzen ablehnen | `LoanEndpointsTests.RejectsUnknownReferencesWithoutPersisting` |
+| 004 | Speicherfehler beim Erstellen verwirft die gesamte Loan | `LoanEndpointsTests.ItemInsertFailureRollsBackLoanAndEarlierItem` |
+| 005 | Zweite aktive Loan ablehnen | `LoanEndpointsTests.RejectsSecondLoanWithoutChangingOriginal`, nachfolgender Versuch einer anderen StudentGroup in `ConcurrentRequestsUseDifferentConnectionsAndStoreOnlyTheWinner`, Firefox |
+| 005 | Gleichzeitige Versuche erhalten die Fachregel | `LoanEndpointsTests.ConcurrentRequestsUseDifferentConnectionsAndStoreOnlyTheWinner` |
+| 006 | Zubehörmengen zuordnen | `LoanEndpointsTests.PersistsLoanWithViennaDateAndItemsAndAllowsAnotherDroneForSameGroup`, Mengen in `loan-form.spec.ts`, Firefox |
+| 006 | Menge null zulassen | `LoanEndpointsTests.AcceptsEmptyAndZeroQuantitiesWithoutStoringItems`, Nullmengen nach Speicherung und Rückgabe |
+| 006 | Ungültige Zubehörangaben ablehnen | `LoanEndpointsTests.RejectsInvalidItemsWithFieldErrorAndNoPartialRows`, `LoanItemValidationTests`, Mengen in `loan-form.spec.ts` |
+| 006 | Doppelte Zubehörtypen ablehnen | `LoanEndpointsTests.RejectsInvalidItemsWithFieldErrorAndNoPartialRows`, `LoanItemValidationTests` |
+| 007 | Aktive Loan mit Zubehör anzeigen | `LoanEndpointsTests.ActiveListShowsNamesDateAndQuantitiesAndExcludesReturned`, `active-loan-list.spec.ts`, Firefox |
+| 008 | Rückgabe gibt die Drone frei | `LoanEndpointsTests.ReturnPreservesOriginalDataAndRejectsRepetition`, `active-loan-list.spec.ts`, Firefox |
+| 008 | Nach Rückgabe erneut ausleihen | `LoanEndpointsTests.ReopenDatabaseAndLoanSameDroneAgainWithoutChangingHistory`, Firefox |
+| 008 | Wiederholte Rückgabe ohne neue Loan ablehnen | `LoanEndpointsTests.ReturnPreservesOriginalDataAndRejectsRepetition`, Fall ohne neue Loan |
+| 008 | Alte Rückgabe beeinflusst neue Loan nicht | `LoanEndpointsTests.ReturnPreservesOriginalDataAndRejectsRepetition`, Fall mit neuer Loan |
+| 008 | Gleichzeitige Rückgaben | `LoanEndpointsTests.ConcurrentReturnsKeepOnlyTheWinnersReturnDate` |
+| 008 | Unbekannte Loan zurückgeben | `LoanEndpointsTests.ReturnRejectsUnknownIdAndEarlierDateWithoutChangingLoan`, HTTP 404 |
+| 008 | Speicherfehler bei Rückgabe erhält den Ausgangszustand | `LoanEndpointsTests.StorageFailureDuringReturnLeavesOriginalLoanAndItemsActive` |
+| 009 | Rückgabedatum bleibt erhalten | `LoanEndpointsTests.ReturnPreservesOriginalDataAndRejectsRepetition`, Firefox mit Backend-Neustart |
+| 009 | Rückgabedatum vor LoanDate ablehnen | `LoanEndpointsTests.ReturnRejectsUnknownIdAndEarlierDateWithoutChangingLoan`, HTTP 400 |
+| 010 | Historie nach Rückgabe und erneutem Laden anzeigen | `LoanEndpointsTests.HistoryReadsReturnedLoansAfterReopeningAndShowsMissingTypesAsZero`, `loan-history.spec.ts`, Firefox |
+
+Der bestehende HTTP-Test für leere und Nullmengen prüft zusätzlich das
+automatische Datum und die Anzeige beider Mengen als 0 in aktiver Liste und
+Historie. Er prüft dabei auch eine Rückgabe am selben Kalendertag. Die README
+dokumentiert SDK, Migration, beide Entwicklungsserver und die Befehle für
+die Wiederholung des Browser-Tests. Die Migration gegen eine neue Datei
+und das erneute Lesen derselben Datei nach Prozessneustart waren erfolgreich.
+Ein Start nach README mit einer neuen Testdatei lieferte auf Port 5250 das
+OpenAPI-Dokument und auf Port 4200 die Angular-Seite mit funktionierendem Proxy.
+
+Die Tests zielen auf den lokalen SYP-Betrieb. SQLite serialisiert Schreibvorgänge.
+Die Konkurrenztests prüfen je zwei unabhängige Verbindungen, die
+Fachantworten und die resultierenden Daten. Chromium erreichte in dieser
+Umgebung die lokale Anwendung nicht. Der Browser-Nachweis stammt von Firefox.
+
+Beide Builds erfolgreich. 90 Backend- und 37 Angular-Tests sowie der Firefox-Gesamttest bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
+Git-Diff-Prüfungen und separates Review erfolgreich.
