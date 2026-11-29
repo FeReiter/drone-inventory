@@ -5,6 +5,60 @@ import { ActiveLoanList } from './active-loan-list';
 import { App } from './app';
 
 describe('Active loans in App', () => {
+  const row = {
+    id: 9, droneName: 'TELLO-07', studentGroupName: 'Group 3', loanDate: '2026-08-19',
+    batteryQuantity: 4, propellerQuantity: 8,
+  };
+
+  function setupReturn() {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(App);
+    const host: HTMLElement = fixture.nativeElement;
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    const drones = http.match('/api/drones');
+    expect(drones).toHaveLength(2);
+    drones.forEach((request) => request.flush([{ id: 7, name: 'TELLO-07', availability: 'Loaned' }]));
+    http.expectOne('/api/student-groups').flush([]);
+    http.expectOne('/api/loans/active').flush([row]);
+    fixture.detectChanges();
+    host.querySelector<HTMLButtonElement>('app-active-loan-list tbody button')!.click();
+    const request = http.expectOne({ method: 'POST', url: '/api/loans/9/return' });
+    expect(request.request.body).toBeNull();
+    return { fixture, host, http, request };
+  }
+
+  it('removes a successful return and reloads Drone availability', () => {
+    const { fixture, host, http, request } = setupReturn();
+    request.flush({ id: 9, status: 'Returned', returnDate: '2026-08-20' });
+    http.expectOne('/api/loans/active').flush([]);
+    const drones = http.match('/api/drones');
+    expect(drones).toHaveLength(2);
+    drones.forEach((refresh) => refresh.flush([{ id: 7, name: 'TELLO-07', availability: 'Available' }]));
+    http.expectOne('/api/student-groups').flush([]);
+    fixture.detectChanges();
+    expect(host.querySelector('app-active-loan-list tbody tr')).toBeNull();
+    expect(host.querySelector('app-active-loan-list [role=status]')!.textContent).toContain('wurde zurückgegeben');
+    expect(host.querySelector('app-drone-list tbody')!.textContent).toContain('Available');
+    http.verify();
+  });
+
+  it.each([[400, 'vor dem LoanDate'], [404, 'nicht gefunden'], [409, 'bereits zurückgegeben']])(
+    'keeps the visible Loan after HTTP %i', (status, message) => {
+      const { fixture, host, http, request } = setupReturn();
+      request.flush({}, { status, statusText: 'Error' });
+      fixture.detectChanges();
+      expect(host.querySelector('app-active-loan-list tbody tr')).not.toBeNull();
+      expect(host.querySelector('app-active-loan-list [role=alert]')!.textContent).toContain(message);
+      expect(host.querySelector('app-active-loan-list [role=status]')!.textContent).toBe('');
+      http.expectNone('/api/drones');
+      http.verify();
+    },
+  );
+
   it('shows a load error and retries the active list', () => {
     TestBed.configureTestingModule({
       imports: [ActiveLoanList],
@@ -59,7 +113,7 @@ describe('Active loans in App', () => {
     reloaded.forEach((request) => request.flush([{ ...drones[0], availability: 'Loaned' }]));
     http.expectOne('/api/student-groups').flush(groups);
     fixture.detectChanges();
-    const cells = host.querySelectorAll('app-active-loan-list tbody td');
+    const cells = host.querySelectorAll('app-active-loan-list tbody td:not(:last-child)');
     expect(Array.from(cells, (cell) => cell.textContent?.trim())).toEqual([
       'TELLO-07', 'Group 3', '2026-08-19', '4', '8',
     ]);

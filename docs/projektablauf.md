@@ -1353,3 +1353,16 @@ und 0/3, und schließt eine neue aktive Loan derselben Drone aus.
 
 Beide Builds erfolgreich. 89 Backend- und 31 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
 Git-Diff-Prüfungen und separates Review erfolgreich.
+
+## Task 5.3 – Loan in Angular zurückgeben
+
+[Issue #26](https://github.com/FeReiter/drone-inventory/issues/26) auf .
+
+REQ-008/009. In „Aktive Loans“ löst „Zurückgeben“ die Aktion per POST ohne
+Body aus. Nach Erfolg verschwindet die Zeile, die aktive Liste und die
+Drone-Verfügbarkeit laden neu und die Auswahl berücksichtigt die Rückgabe.
+HTTP-Komponententests prüfen den vollständigen Erfolgsweg und 400/404/409.
+Bei Fehlern verbleibt die Zeile und es erscheint die passende Meldung.
+
+Beide Builds erfolgreich. 89 Backend- und 35 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
+Git-Diff-Prüfungen und separates Review erfolgreich.
