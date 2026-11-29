@@ -1,9 +1,10 @@
 import { Component, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { DroneForm } from './drone-form';
+import { DroneList } from './drone-list';
 
 @Component({
-  imports: [RouterOutlet, DroneForm],
+  imports: [RouterOutlet, DroneForm, DroneList],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',

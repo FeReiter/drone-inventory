@@ -1117,3 +1117,25 @@ Backend-Build mit SDK 10.0.401 erfolgreich, 45 Tests bestanden. npm Audit
 meldete 0 Befunde. Strikte OpenSpec-Validierung und Git-Diff-Prüfungen
 waren erfolgreich. Das separate Review prüfte die Produktionsverdrahtung,
 den HTTP-Vertrag, die Fehleranzeige und die vorhandenen Tests.
+
+## Task 2.5 – Drones und Verfügbarkeit in Angular anzeigen
+
+[Issue #13](https://github.com/FeReiter/drone-inventory/issues/13) setzt
+REQ-002 in der Oberfläche auf `feat/13-drone-list` um. `drone-list.ts`
+liest `GET /api/drones` und zeigt Name, Beschreibung und den API-Wert
+`Available` oder `Loaned`. `app.html` verbindet die Erfolgsmeldung des
+Formulars mit einem erneuten Abruf. `switchMap` verwirft ältere laufende
+Abrufe bei einer Aktualisierung. Für eine leere Liste und einen fehlgeschlagenen
+Abruf gibt es eigene Hinweise. Ein fehlgeschlagener Abruf kann wiederholt werden.
+
+Unter http://localhost:4200 zeigt der Bereich „Drones“ die Liste. Nach
+erfolgreichem Anlegen erscheint die neue Drone automatisch. Die Anwendung
+berechnet die Verfügbarkeit im Backend.
+
+Die HTTP-Komponententests in `drone-list.spec.ts` prüfen beide Statuswerte,
+Name und Beschreibung, den GET nach erfolgreichem POST sowie Fehler,
+Wiederholung und leere Liste. Angular-Build erfolgreich, 10 Tests bestanden.
+Backend-Build mit SDK 10.0.401 erfolgreich, 45 Tests bestanden. npm Audit
+meldete 0 Befunde. Strikte OpenSpec-Validierung und Git-Diff-Prüfungen waren
+erfolgreich. Das separate Review prüfte die Aktualisierung, die Auflösung
+überholter Abrufe und die unveränderten fachlichen Tests.

@@ -343,4 +343,5 @@
 
 <router-outlet />
 
-<app-drone-form />
+<app-drone-form (created)="droneList.reload()" />
+<app-drone-list #droneList />

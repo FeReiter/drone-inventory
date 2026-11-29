@@ -27,7 +27,7 @@ der betroffenen Funktionstasks, keine erst am Projektende nachgeholten Prüfunge
 - [x] 2.2 Drone-Liste mit abgeleiteter Verfügbarkeit bereitstellen (REQ-002; nach 2.1, 1.2). Prüfung: API-/SQLite-Test zeigt Name, Description, Available ohne aktive und Loaned mit aktiver Loan; Returned allein ergibt Available. Endpunkt dokumentieren. (GitHub: #10)
 - [x] 2.3 StudentGroup-Anlegen und Auswahlabfrage im Backend bereitstellen (REQ-003, REQ-004; nach 1.3, 1.4). Prüfung: Group 3 anlegen, erneut laden und zur Auswahl erhalten; Namen trimmen und dieselben Namensgrenzen/400-Fälle wie 2.1 testen; doppelte Namen mit verschiedenen Ids erlauben, keine Begrenzung auf eine Loan je StudentGroup. Auswahl liefert Id und Name. Endpunkte dokumentieren. (GitHub: #11)
 - [x] 2.4 Angular-Formular zum Anlegen einer Drone umsetzen (REQ-001; nach 2.1). Prüfung: HTTP-Komponententest überträgt Name/Description ohne Verfügbarkeitsfeld und zeigt Erfolg oder Backend-Feldfehler und prüft Pflichtfeld sowie Namensgrenzen. Bedienung dokumentieren. (GitHub: #12)
-- [ ] 2.5 Angular-Drone-Liste umsetzen (REQ-002; nach 2.2, 2.4). Prüfung: Komponententest zeigt beide Verfügbarkeiten mit Name/Description und lädt nach erfolgreichem Anlegen neu. Bedienung dokumentieren. (GitHub: #13)
+- [x] 2.5 Angular-Drone-Liste umsetzen (REQ-002; nach 2.2, 2.4). Prüfung: Komponententest zeigt beide Verfügbarkeiten mit Name/Description und lädt nach erfolgreichem Anlegen neu. Bedienung dokumentieren. (GitHub: #13)
 - [ ] 2.6 Angular-Formular zum Anlegen einer StudentGroup umsetzen (REQ-003; nach 2.3). Prüfung: HTTP-Komponententest legt Group 3 an und prüft Pflichtfeld/Namensgrenzen und zeigt Backend-Feldfehler nachvollziehbar. Bedienung dokumentieren. (GitHub: #14)
 
 ## 3. Neue Loans und Zubehör
