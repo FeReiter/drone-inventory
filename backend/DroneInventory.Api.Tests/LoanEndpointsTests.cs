@@ -111,6 +111,23 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(0, body.GetProperty("loanItems").GetArrayLength());
+        Assert.Equal("2026-08-19", body.GetProperty("loanDate").GetString());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("returnDate").ValueKind);
+        Assert.Equal("Active", body.GetProperty("status").GetString());
+        var id = body.GetProperty("id").GetInt32();
+        var active = Assert.Single((await client.GetFromJsonAsync<LoanEndpoints.ActiveLoan[]>("/api/loans/active"))!);
+        Assert.Equal(id, active.Id);
+        Assert.Equal(0, active.BatteryQuantity);
+        Assert.Equal(0, active.PropellerQuantity);
+        await AssertCountsAsync(1, 0);
+
+        using var returned = await ReturnAsync(id);
+        Assert.Equal(HttpStatusCode.OK, returned.StatusCode);
+        var history = Assert.Single((await client.GetFromJsonAsync<LoanEndpoints.HistoricalLoan[]>("/api/loans/history"))!);
+        Assert.Equal(id, history.Id);
+        Assert.Equal(history.LoanDate, history.ReturnDate);
+        Assert.Equal(0, history.BatteryQuantity);
+        Assert.Equal(0, history.PropellerQuantity);
         await AssertCountsAsync(1, 0);
     }
 
