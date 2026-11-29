@@ -1139,3 +1139,21 @@ Backend-Build mit SDK 10.0.401 erfolgreich, 45 Tests bestanden. npm Audit
 meldete 0 Befunde. Strikte OpenSpec-Validierung und Git-Diff-Prüfungen waren
 erfolgreich. Das separate Review prüfte die Aktualisierung, die Auflösung
 überholter Abrufe und die unveränderten fachlichen Tests.
+
+## Task 2.6 – StudentGroup im Angular-Formular anlegen
+
+[Issue #14](https://github.com/FeReiter/drone-inventory/issues/14) ergänzt
+REQ-003 auf `feat/14-student-group-form`. `student-group-form.ts` sendet
+den getrimmten Namen über `POST /api/student-groups`. Das Formular zeigt
+eine Bestätigung oder eine Fehlermeldung und erhält die Eingabe nach Fehlern.
+`app.ts` und `app.html` binden es in die Startseite ein.
+
+Unter http://localhost:4200 im Bereich „StudentGroup anlegen“ zum Beispiel
+„Group 3“ eingeben und „Anlegen“ wählen. `student-group-form.spec.ts` prüft
+Group 3 und die Namensgrenzen, den exakten Request, ein leeres Pflichtfeld,
+Leerzeichen, 101 Zeichen und die Anzeige eines Backend-Feldfehlers.
+
+Backend-Build mit SDK 10.0.401 und 45 Tests erfolgreich. Angular-Build und
+17 Tests erfolgreich. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
+Git-Diff-Prüfungen und separates Review von Request, Formularzuständen und
+Fehlerbehandlung waren erfolgreich.
