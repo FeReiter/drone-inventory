@@ -198,6 +198,44 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
         Assert.Equal(firstWon ? 4 : 8, item.Quantity);
     }
 
+    [Fact]
+    public async Task ItemInsertFailureRollsBackLoanAndEarlierItem()
+    {
+        await using (var setupScope = app.Services.CreateAsyncScope())
+        {
+            var setupDb = setupScope.ServiceProvider.GetRequiredService<DroneInventoryDbContext>();
+            await setupDb.Database.ExecuteSqlRawAsync("""
+                CREATE TRIGGER FailSecondLoanItem
+                BEFORE INSERT ON LoanItems
+                WHEN EXISTS (SELECT 1 FROM Loans WHERE Id = NEW.LoanId)
+                 AND EXISTS (SELECT 1 FROM LoanItems WHERE LoanId = NEW.LoanId)
+                BEGIN
+                    SELECT RAISE(ABORT, 'Simulierter SQLite-Schreibfehler');
+                END;
+                """);
+        }
+
+        const string items = """[{"type":"Battery","quantity":4},{"type":"Propeller","quantity":8}]""";
+        using var failed = await PostAsync(drone.Id, group.Id, items);
+        var problem = await AssertProblemAsync(failed, HttpStatusCode.InternalServerError);
+        Assert.DoesNotContain("Simulierter SQLite-Schreibfehler", problem.GetRawText());
+
+        // The request scope closed its unpooled connection before this new read.
+        await AssertCountsAsync(0, 0);
+        var drones = await client.GetFromJsonAsync<DroneEndpoints.ListedDrone[]>("/api/drones");
+        Assert.Equal("Available", Assert.Single(drones!, value => value.Id == drone.Id).Availability);
+
+        await using (var repairScope = app.Services.CreateAsyncScope())
+        {
+            var repairDb = repairScope.ServiceProvider.GetRequiredService<DroneInventoryDbContext>();
+            await repairDb.Database.ExecuteSqlRawAsync("DROP TRIGGER FailSecondLoanItem");
+        }
+
+        using var retried = await PostAsync(drone.Id, group.Id, items);
+        Assert.Equal(HttpStatusCode.Created, retried.StatusCode);
+        await AssertCountsAsync(1, 2);
+    }
+
     private sealed class ConcurrentLoanConnections : DbConnectionInterceptor
     {
         private readonly TaskCompletionSource bothOpened = new(TaskCreationOptions.RunContinuationsAsynchronously);
