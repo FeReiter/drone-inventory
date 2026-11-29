@@ -439,6 +439,41 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
             new DateOnly(2026, 8, 19), new DateOnly(2026, 8, 20), "Returned", 0, 3), history);
     }
 
+    [Fact]
+    public async Task ReopenDatabaseAndLoanSameDroneAgainWithoutChangingHistory()
+    {
+        using var created = await PostAsync(drone.Id, group.Id,
+            """[{"type":"Battery","quantity":4},{"type":"Propeller","quantity":8}]""");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var original = (await created.Content.ReadFromJsonAsync<LoanEndpoints.CreatedLoan>())!;
+        clock.UtcNow = clock.UtcNow.AddDays(1);
+        using var returned = await ReturnAsync(original.Id);
+        Assert.Equal(HttpStatusCode.OK, returned.StatusCode);
+        await AssertAvailabilityAsync("Available");
+        var expected = new LoanEndpoints.HistoricalLoan(original.Id, "TELLO-07", "Group 3",
+            new DateOnly(2026, 8, 19), new DateOnly(2026, 8, 20), "Returned", 4, 8);
+        var historyBefore = await client.GetFromJsonAsync<LoanEndpoints.HistoricalLoan[]>("/api/loans/history");
+        Assert.Equal(expected, Assert.Single(historyBefore!));
+
+        clock.UtcNow = clock.UtcNow.AddDays(1);
+        using var second = await PostAsync(drone.Id, group.Id, """[{"type":"Propeller","quantity":3}]""");
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+        var next = (await second.Content.ReadFromJsonAsync<LoanEndpoints.CreatedLoan>())!;
+        Assert.NotEqual(original.Id, next.Id);
+        Assert.Equal(original.DroneId, next.DroneId);
+        Assert.Equal(new DateOnly(2026, 8, 21), next.LoanDate);
+        await AssertAvailabilityAsync("Loaned");
+
+        // Each HTTP request uses a new unpooled SQLite connection to the same file.
+        var historyAfter = await client.GetFromJsonAsync<LoanEndpoints.HistoricalLoan[]>("/api/loans/history");
+        Assert.Equal(expected, Assert.Single(historyAfter!));
+        await AssertStoredLoanAsync(original, LoanStatus.Returned, expected.ReturnDate);
+        await AssertStoredLoanAsync(next, LoanStatus.Active, null);
+        var active = await client.GetFromJsonAsync<LoanEndpoints.ActiveLoan[]>("/api/loans/active");
+        Assert.Equal(next.Id, Assert.Single(active!).Id);
+        await AssertCountsAsync(2, 3);
+    }
+
     private sealed class ConcurrentLoanConnections : DbConnectionInterceptor
     {
         private readonly TaskCompletionSource bothOpened = new(TaskCreationOptions.RunContinuationsAsynchronously);
