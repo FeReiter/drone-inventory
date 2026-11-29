@@ -57,6 +57,10 @@ POST `/api/loans` erwartet `droneId`, `studentGroupId` und optional
 `studentGroupId`, `loanDate`, `returnDate`, `status` und die normalisierten
 `loanItems` mit `type` und `quantity`.
 
+GET `/api/loans/active` liefert HTTP 200 mit einer Liste aus `id`,
+`droneName`, `studentGroupName`, `loanDate`, `batteryQuantity` und
+`propellerQuantity`. Fehlende Positionen erscheinen mit Menge 0.
+
 ### Domänenmodell und Grenzen
 
 | Entity | Attribute |

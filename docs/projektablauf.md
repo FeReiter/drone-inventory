@@ -1286,3 +1286,16 @@ Git-Diff-Prüfungen und separates Review erfolgreich.
 Das Review identifizierte unvollständige Zahlen wie `1e`. Der Browser kann
 dabei einen leeren Wert und gleichzeitig `validity.badInput` liefern. Das
 Formular prüft diesen Zustand vor der Normalisierung. Der Test deckt ihn ab.
+
+## Task 4.1 – Aktive Loans über die API anzeigen
+
+[Issue #21](https://github.com/FeReiter/drone-inventory/issues/21) auf .
+
+REQ-007. GET /api/loans/active liefert Id, Namen der Drone und StudentGroup,
+LoanDate sowie Battery- und Propeller-Mengen. Die SQLite-Abfrage berücksichtigt
+nur aktive Loans und zeigt fehlende Mengen als 0. Der HTTP-Test prüft die
+leere Liste, aktive und zurückgegebene Loans, beide Mengen und das ISO-Datum.
+Abruf per curl http://localhost:5250/api/loans/active.
+
+Beide Builds erfolgreich. 83 Backend- und 29 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
+Git-Diff-Prüfungen und separates Review erfolgreich.
