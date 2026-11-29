@@ -1269,3 +1269,20 @@ mit HTTP 400 geprüft.
 
 Beide Builds erfolgreich. 82 Backend- und 22 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
 Git-Diff-Prüfungen und separates Review erfolgreich.
+
+## Task 3.5 – Zubehörmengen im Loan-Formular erfassen
+
+[Issue #20](https://github.com/FeReiter/drone-inventory/issues/20) auf .
+
+REQ-006. Das Formular bietet je ein Mengenfeld für Battery und Propeller.
+Leere Felder und Nullmengen ergeben keine Position. Mengen müssen ganzzahlig
+zwischen 0 und 2147483647 liegen. Die HTTP-Tests prüfen 4/8, leere und
+Nullmengen, ungültige Mengen und Backend-Feldmeldungen. Zum Ausprobieren
+beide Mengen im Bereich „Loan anlegen“ eingeben und „Ausleihen“ wählen.
+
+Beide Builds erfolgreich. 82 Backend- und 29 Angular-Tests bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
+Git-Diff-Prüfungen und separates Review erfolgreich.
+
+Das Review identifizierte unvollständige Zahlen wie `1e`. Der Browser kann
+dabei einen leeren Wert und gleichzeitig `validity.badInput` liefern. Das
+Formular prüft diesen Zustand vor der Normalisierung. Der Test deckt ihn ab.
