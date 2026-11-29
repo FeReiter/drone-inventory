@@ -1157,3 +1157,25 @@ Backend-Build mit SDK 10.0.401 und 45 Tests erfolgreich. Angular-Build und
 17 Tests erfolgreich. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
 Git-Diff-Prüfungen und separates Review von Request, Formularzuständen und
 Fehlerbehandlung waren erfolgreich.
+
+## Task 3.2 – LoanItems validieren und normalisieren
+
+[Issue #15](https://github.com/FeReiter/drone-inventory/issues/15) setzt den
+Validierungsanteil von REQ-004 und REQ-006 auf `feat/15-loan-validation` um.
+`LoanItemValidation.cs` verarbeitet den JSON-Wert für `loanItems`.
+Eine fehlende oder leere Liste ist gültig. Zugelassen sind Battery und
+Propeller mit einer nichtnegativen ganzzahligen Quantity im SQLite-Modellbereich.
+Fehler nennen über `loanItems[i].type` oder `loanItems[i].quantity` die
+Position und das Feld. Bei Strukturfehlern verweist die Meldung auf die Liste
+oder Position. Die Typprüfung erkennt Duplikate auch bei Menge 0. Erst
+fehlerfreie Eingaben liefern eine normalisierte Liste mit positiven Mengen.
+Die API bindet diese Prüfung in Task 3.1 ein.
+
+`LoanItemValidationTests.cs` prüft 15 Fälle mit gültigen Nullmengen,
+leerer und fehlender Liste, gemischten Mengen, ungültigem Type, Duplikaten,
+negativer oder gebrochener Quantity und fehlerhaften JSON-Werten. Das
+separate Review prüfte insbesondere die Reihenfolge von Duplikatprüfung
+und Normalisierung sowie das leere Ergebnis bei jedem Feldfehler.
+Backend-Build mit SDK 10.0.401 und 60 Tests erfolgreich. Angular-Build
+und 17 Tests erfolgreich. npm Audit meldete 0 Befunde. Strikte
+OpenSpec-Validierung und Git-Diff-Prüfungen erfolgreich.
