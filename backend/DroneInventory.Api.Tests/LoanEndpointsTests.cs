@@ -22,6 +22,7 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
     private readonly string database = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.sqlite");
     private readonly FixedTimeProvider clock = new();
     private readonly ConcurrentLoanConnections concurrentConnections = new();
+    private readonly FirstTransactionGate firstTransaction = new();
     private WebApplication app = null!;
     private HttpClient client = null!;
     private Drone drone = null!;
@@ -37,7 +38,7 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
         builder.Services.AddSingleton<ViennaCalendar>();
         builder.Services.AddDbContext<DroneInventoryDbContext>(options =>
             options.UseSqlite($"Data Source={database};Pooling=False;Foreign Keys=True")
-                .AddInterceptors(concurrentConnections));
+                .AddInterceptors(concurrentConnections, firstTransaction));
         app = builder.Build();
         app.UseApiProblemDetails();
         app.Use(async (context, next) =>
@@ -52,6 +53,7 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
         });
         app.MapLoanEndpoints();
         app.MapDroneEndpoints();
+        app.MapStudentGroupEndpoints();
 
         await using var scope = app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<DroneInventoryDbContext>();
@@ -491,10 +493,141 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
         await AssertCountsAsync(2, 3);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DeletesKnownResourceIdempotentlyAndRejectsFutureLoans(bool deleteDrone)
+    {
+        using var missing = await DeleteResourceAsync(deleteDrone, int.MaxValue);
+        await AssertProblemAsync(missing, HttpStatusCode.NotFound);
+
+        using var deleted = await DeleteResourceAsync(deleteDrone);
+        using var repeated = await DeleteResourceAsync(deleteDrone);
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, repeated.StatusCode);
+        Assert.Empty(await deleted.Content.ReadAsByteArrayAsync());
+
+        var drones = (await client.GetFromJsonAsync<DroneEndpoints.ListedDrone[]>("/api/drones"))!;
+        var groups = (await client.GetFromJsonAsync<StudentGroupEndpoints.StudentGroupResponse[]>("/api/student-groups"))!;
+        Assert.Equal(!deleteDrone, drones.Any(item => item.Id == drone.Id));
+        Assert.Contains(drones, item => item.Id == secondDrone.Id);
+        Assert.Equal(deleteDrone, groups.Any(item => item.Id == group.Id));
+
+        using var rejected = await PostAsync(drone.Id, group.Id, """[{"type":"Battery","quantity":4}]""");
+        await AssertProblemAsync(rejected, HttpStatusCode.NotFound);
+        await AssertCountsAsync(0, 0);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ActiveLoanPreventsDeletionUntilReturnAndHistoryRetainsOriginalData(bool deleteDrone)
+    {
+        using var created = await PostAsync(drone.Id, group.Id,
+            """[{"type":"Battery","quantity":4},{"type":"Propeller","quantity":8}]""");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var original = (await created.Content.ReadFromJsonAsync<LoanEndpoints.CreatedLoan>())!;
+        using var blocked = await DeleteResourceAsync(deleteDrone);
+        await AssertProblemAsync(blocked, HttpStatusCode.Conflict);
+
+        var drones = (await client.GetFromJsonAsync<DroneEndpoints.ListedDrone[]>("/api/drones"))!;
+        var groups = (await client.GetFromJsonAsync<StudentGroupEndpoints.StudentGroupResponse[]>("/api/student-groups"))!;
+        Assert.Contains(drones, item => item.Id == drone.Id && item.Availability == "Loaned");
+        Assert.Contains(groups, item => item.Id == group.Id);
+
+        clock.UtcNow = clock.UtcNow.AddDays(1);
+        using var returned = await ReturnAsync(original.Id);
+        Assert.Equal(HttpStatusCode.OK, returned.StatusCode);
+        var before = Assert.Single((await client.GetFromJsonAsync<LoanEndpoints.HistoricalLoan[]>("/api/loans/history"))!);
+        using var deleted = await DeleteResourceAsync(deleteDrone);
+        using var otherDeleted = await DeleteResourceAsync(!deleteDrone);
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, otherDeleted.StatusCode);
+
+        var after = Assert.Single((await client.GetFromJsonAsync<LoanEndpoints.HistoricalLoan[]>("/api/loans/history"))!);
+        Assert.Equal(before, after);
+        Assert.Equal(new LoanEndpoints.HistoricalLoan(original.Id, "TELLO-07", "Group 3",
+            new DateOnly(2026, 8, 19), new DateOnly(2026, 8, 20), "Returned", 4, 8), after);
+        await AssertStoredLoanAsync(original, LoanStatus.Returned, new DateOnly(2026, 8, 20));
+        await AssertCountsAsync(1, 2);
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<DroneInventoryDbContext>();
+        Assert.True((await db.Drones.SingleAsync(item => item.Id == drone.Id)).IsDeleted);
+        Assert.True((await db.StudentGroups.SingleAsync(item => item.Id == group.Id)).IsDeleted);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task ConcurrentDeleteAndLoanSerializeInBothOrders(bool deleteDrone, bool deleteFirst)
+    {
+        concurrentConnections.Enabled = true;
+        concurrentConnections.WaitForBoth = false;
+        firstTransaction.Enabled = true;
+
+        var first = deleteFirst ? DeleteResourceAsync(deleteDrone) : PostAsync(drone.Id, group.Id);
+        await firstTransaction.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        var second = deleteFirst ? PostAsync(drone.Id, group.Id) : DeleteResourceAsync(deleteDrone);
+        try
+        {
+            await concurrentConnections.BothOpened.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            firstTransaction.Release.TrySetResult();
+        }
+
+        using var winner = await first;
+        using var loser = await second;
+        concurrentConnections.Enabled = false;
+        firstTransaction.Enabled = false;
+        var connections = concurrentConnections.Opened.ToArray();
+        Assert.Equal(2, connections.Length);
+        Assert.NotSame(connections[0], connections[1]);
+
+        Assert.Equal(deleteFirst ? HttpStatusCode.NoContent : HttpStatusCode.Created, winner.StatusCode);
+        await AssertProblemAsync(loser, deleteFirst ? HttpStatusCode.NotFound : HttpStatusCode.Conflict);
+        await AssertCountsAsync(deleteFirst ? 0 : 1, 0);
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<DroneInventoryDbContext>();
+        var storedDrone = await db.Drones.SingleAsync(item => item.Id == drone.Id);
+        var storedGroup = await db.StudentGroups.SingleAsync(item => item.Id == group.Id);
+        Assert.Equal(deleteFirst && deleteDrone, storedDrone.IsDeleted);
+        Assert.Equal(deleteFirst && !deleteDrone, storedGroup.IsDeleted);
+    }
+
+    private Task<HttpResponseMessage> DeleteResourceAsync(bool deleteDrone, int? id = null) =>
+        deleteDrone ? client.DeleteAsync($"/api/drones/{id ?? drone.Id}")
+            : client.DeleteAsync($"/api/student-groups/{id ?? group.Id}");
+
+    private sealed class FirstTransactionGate : DbTransactionInterceptor
+    {
+        public bool Enabled { get; set; }
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override async ValueTask<DbTransaction> TransactionStartedAsync(DbConnection connection,
+            TransactionEndEventData eventData, DbTransaction result, CancellationToken cancellationToken = default)
+        {
+            if (Enabled && Started.TrySetResult())
+            {
+                await Release.Task.WaitAsync(TimeSpan.FromSeconds(15), cancellationToken);
+            }
+
+            return result;
+        }
+    }
+
     private sealed class ConcurrentLoanConnections : DbConnectionInterceptor
     {
         private readonly TaskCompletionSource bothOpened = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public bool Enabled { get; set; }
+        public bool WaitForBoth { get; set; } = true;
+        public Task BothOpened => bothOpened.Task;
         public ConcurrentQueue<DbConnection> Opened { get; } = new();
 
         public override async Task ConnectionOpenedAsync(DbConnection connection, ConnectionEndEventData eventData,
@@ -508,7 +641,10 @@ public sealed class LoanEndpointsTests : IAsyncLifetime
                     bothOpened.TrySetResult();
                 }
 
-                await bothOpened.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+                if (WaitForBoth)
+                {
+                    await BothOpened.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+                }
             }
         }
     }

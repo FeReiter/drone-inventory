@@ -12,6 +12,8 @@ public static class StudentGroupEndpoints
             .WithSummary("Schülergruppe anlegen");
         app.MapGet("/api/student-groups", ListAsync)
             .WithSummary("Schülergruppen auflisten");
+        app.MapDelete("/api/student-groups/{id:int}", DeleteAsync)
+            .WithSummary("Schülergruppe löschen");
     }
 
     private static async Task<Results<Created<StudentGroupResponse>, ValidationProblem>> CreateAsync(
@@ -35,9 +37,40 @@ public static class StudentGroupEndpoints
         DroneInventoryDbContext db, CancellationToken cancellationToken)
     {
         var groups = await db.StudentGroups
+            .Where(group => !group.IsDeleted)
             .Select(group => new StudentGroupResponse(group.Id, group.Name))
             .ToListAsync(cancellationToken);
         return TypedResults.Ok(groups);
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> DeleteAsync(
+        int id, DroneInventoryDbContext db, CancellationToken cancellationToken)
+    {
+        // Use the same SQLite write lock as loan creation before checking eligibility.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var group = await db.StudentGroups.FindAsync([id], cancellationToken);
+        if (group is null)
+        {
+            return TypedResults.Problem(statusCode: 404, title: "Schülergruppe nicht gefunden",
+                detail: "Die angegebene Schülergruppe existiert nicht.");
+        }
+
+        if (group.IsDeleted)
+        {
+            return TypedResults.NoContent();
+        }
+
+        if (await db.Loans.AnyAsync(loan => loan.StudentGroupId == id && loan.Status == LoanStatus.Active,
+                cancellationToken))
+        {
+            return TypedResults.Problem(statusCode: 409, title: "Schülergruppe kann nicht gelöscht werden",
+                detail: "Für diese Schülergruppe besteht mindestens eine aktive Ausleihe.");
+        }
+
+        group.IsDeleted = true;
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return TypedResults.NoContent();
     }
 
     public sealed record CreateStudentGroupRequest(string? Name);
