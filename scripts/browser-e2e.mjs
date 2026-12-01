@@ -81,6 +81,7 @@ async function connectBrowser(url) {
   const socket = new WebSocket(url);
   const pending = new Map();
   const statusByContext = new Map();
+  const deletesByContext = new Map();
   let nextId = 0;
   socket.addEventListener('message', (event) => {
     const message = JSON.parse(event.data);
@@ -90,9 +91,13 @@ async function connectBrowser(url) {
       pending.delete(message.id);
       if (message.type === 'error') request.reject(new Error(message.message));
       else request.resolve(message.result);
-    } else if (message.method === 'network.responseCompleted' &&
-        new URL(message.params.response.url).pathname === '/api/loans') {
-      statusByContext.get(message.params.context)?.push(message.params.response.status);
+    } else if (message.method === 'network.responseCompleted') {
+      const { context, request, response } = message.params;
+      const path = new URL(response.url).pathname;
+      if (path === '/api/loans') statusByContext.get(context)?.push(response.status);
+      if (request.method === 'DELETE' && /^\/api\/(drones|student-groups)\/\d+$/.test(path)) {
+        deletesByContext.get(context)?.push({ path, status: response.status });
+      }
     }
   });
   socket.addEventListener('close', () => {
@@ -125,11 +130,14 @@ async function connectBrowser(url) {
   return async function openTab() {
     const { context } = await send('browsingContext.create', { type: 'tab' });
     const loanStatuses = [];
+    const deleteResponses = [];
     statusByContext.set(context, loanStatuses);
+    deletesByContext.set(context, deleteResponses);
     await send('browsingContext.setViewport', { context, viewport: { width: 1440, height: 960 } });
     await send('browsingContext.navigate', { context, url: uiUrl, wait: 'interactive' });
     return {
       loanStatuses,
+      deleteResponses,
       async screenshot(name, width, height) {
         await send('browsingContext.setViewport', { context, viewport: { width, height } });
         const { data } = await send('browsingContext.captureScreenshot', { context, origin: 'document' });
@@ -181,6 +189,42 @@ async function readyToLoan(tab) {
     const group = document.querySelector('#loan-group option:nth-child(2)');
     return drone && !drone.disabled && group && !document.querySelector('app-loan-form button[type=submit]').disabled;
   }));
+}
+
+const deleteCases = [
+  {
+    list: 'app-drone-list', resource: 'drones', name: 'TELLO-07', label: 'Drohne',
+    select: '#loan-drone', empty: 'Es sind noch keine Drohnen vorhanden.',
+  },
+  {
+    list: 'app-student-group-list', resource: 'student-groups', name: 'Gruppe 3', label: 'Schülergruppe',
+    select: '#loan-group', empty: 'Es sind noch keine Schülergruppen vorhanden.',
+  },
+];
+
+async function openDeleteDialog(tab, { list, name, label }) {
+  await tab.run(click, `${list} tbody button`);
+  await until(`Löschdialog für ${name} sichtbar`, () => tab.run((selector, displayName, heading) => {
+    const dialog = document.querySelector(`${selector} dialog:modal`);
+    return dialog?.querySelector('h2')?.textContent === heading &&
+      dialog.textContent.includes(displayName) &&
+      dialog.querySelector('button').textContent.trim() === 'Abbrechen' &&
+      document.activeElement === dialog.querySelector('button');
+  }, list, name, `${label} löschen?`));
+}
+
+async function historyRows(tab) {
+  const rows = await tab.run(() => Array.from(
+    document.querySelectorAll('app-loan-history tbody tr'),
+    (row) => Array.from(row.cells, (cell) => cell.textContent.trim()),
+  ));
+  return rows.sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+}
+
+function emptyListAndChoice({ list, select, empty }) {
+  const overview = document.querySelector(list);
+  return overview?.textContent.includes(empty) && !overview.querySelector('tbody tr') &&
+    document.querySelector(select).options.length === 1;
 }
 
 const passed = (label) => console.log(`OK ${label}`);
@@ -309,7 +353,7 @@ try {
   await restarted.screenshot('03-mobil.png', 390, 844);
   assert.equal(await restarted.run(() => document.documentElement.scrollWidth <= innerWidth), true);
   await stop(api);
-  await startBackend();
+  api = await startBackend();
   const persisted = await openTab();
   await until('Erneute Ausleihe nach zweitem Backend-Neustart', async () =>
     (await persisted.run(cells, 'app-drone-list tbody td:not(.delete-action)'))[2] === 'Ausgeliehen' &&
@@ -317,9 +361,82 @@ try {
     (await persisted.run(cells, 'app-loan-history tbody td')).join('|') === history.join('|'));
   passed('Aktive Ausleihe und Historie nach zweitem Backend-Neustart erhalten');
 
+  await until('Schülergruppenliste geladen', async () =>
+    (await persisted.run(cells, 'app-student-group-list tbody td:first-child')).includes('Gruppe 3'));
+  for (const [index, target] of deleteCases.entries()) {
+    await openDeleteDialog(persisted, target);
+    if (index === 0) await persisted.screenshot('04-loeschbestaetigung.png', 1440, 960);
+    await persisted.run(click, `${target.list} dialog button:first-child`);
+    assert.equal(await persisted.run((list) => !!document.querySelector(`${list} dialog[open]`), target.list), false);
+    assert.ok((await persisted.run(text, `${target.list} tbody`)).includes(target.name));
+  }
+  assert.deepEqual(persisted.deleteResponses, []);
+  passed('Beide Löschdialoge abbrechbar, Datensätze bleiben sichtbar');
+
+  for (const [index, target] of deleteCases.entries()) {
+    await openDeleteDialog(persisted, target);
+    await persisted.run(click, `${target.list} dialog button:last-child`);
+    await until(`Aktive Ausleihe verhindert Löschen von ${target.name}`, async () =>
+      persisted.deleteResponses.length === index + 1 &&
+      (await persisted.run(text, `${target.list} [role=alert]`)).includes('aktiven Ausleihe'));
+    assert.match(persisted.deleteResponses[index].path, new RegExp(`^/api/${target.resource}/[0-9]+$`));
+    assert.equal(persisted.deleteResponses[index].status, 409);
+    assert.ok((await persisted.run(text, `${target.list} tbody`)).includes(target.name));
+  }
+  assert.deepEqual(await persisted.run(cells, 'app-loan-history tbody td'), history);
+  await persisted.screenshot('05-loeschkonflikt.png', 1440, 960);
+  passed('Aktive Ausleihe verhindert beide Löschungen mit HTTP 409 und deutschen Meldungen');
+
+  await persisted.run(click, 'app-active-loan-list tbody button');
+  await readyToLoan(persisted);
+  await until('Zweite Rückgabe vollständig gespeichert', async () =>
+    (await persisted.run(cells, 'app-loan-history tbody td')).length === 14 &&
+    (await persisted.run(cells, 'app-active-loan-list tbody td')).length === 0);
+  const historyBeforeDelete = await historyRows(persisted);
+  assert.equal(historyBeforeDelete.length, 2);
+  assert.ok(historyBeforeDelete.some(row => JSON.stringify(row) === JSON.stringify(history)));
+  const secondHistory = historyBeforeDelete.find(row => row[5] === '0' && row[6] === '0');
+  assert.ok(secondHistory);
+  assert.deepEqual(secondHistory.slice(0, 3), ['TELLO-07', 'Gruppe 3', 'Zurückgegeben']);
+  assert.match(secondHistory[3], /^\d{2}\.\d{2}\.\d{4}$/);
+  assert.match(secondHistory[4], /^\d{2}\.\d{2}\.\d{4}$/);
+  assert.ok(toIso(secondHistory[4]) >= toIso(secondHistory[3]));
+
+  for (const [index, target] of deleteCases.entries()) {
+    await openDeleteDialog(persisted, target);
+    await persisted.run(click, `${target.list} dialog button:last-child`);
+    await until(`${target.name} gelöscht und Auswahl neu geladen`, async () =>
+      persisted.deleteResponses.length === index + 3 &&
+      (await persisted.run(text, `${target.list} [role=status]`)).includes(`„${target.name}“ wurde gelöscht`) &&
+      await persisted.run(emptyListAndChoice, target));
+    assert.deepEqual(persisted.deleteResponses[index + 2], { ...persisted.deleteResponses[index], status: 204 });
+    assert.deepEqual(await historyRows(persisted), historyBeforeDelete);
+  }
+  await persisted.screenshot('06-historie-nach-loeschung.png', 1440, 960);
+  passed('Beide Löschungen liefern HTTP 204, Listen und Auswahl aktualisiert, Historie erhalten');
+
+  await stop(api);
+  await startBackend();
+  const afterDeleteRestart = await openTab();
+  await until('Löschungen und Historie nach drittem Backend-Neustart', async () => {
+    const lists = await Promise.all(deleteCases.map(target => afterDeleteRestart.run(emptyListAndChoice, target)));
+    return lists.every(Boolean) && (await historyRows(afterDeleteRestart)).length === historyBeforeDelete.length;
+  });
+  assert.deepEqual(await historyRows(afterDeleteRestart), historyBeforeDelete);
+
+  const droneOptions = await fetchLocal(`${uiUrl}/api/drones`);
+  const groupOptions = await fetchLocal(`${uiUrl}/api/student-groups`);
+  assert.equal(droneOptions.status, 200);
+  assert.equal(groupOptions.status, 200);
+  assert.deepEqual(await droneOptions.json(), []);
+  assert.deepEqual(await groupOptions.json(), []);
+  passed('Soft Delete und vollständige Historie nach drittem Backend-Neustart erhalten');
+
   const openApi = await (await fetchLocal(`${apiUrl}/openapi/v1.json`)).json();
   assert.equal(openApi.info.title, 'Drohnenverwaltung');
   assert.equal(openApi.paths['/api/loans'].post.summary, 'Drohne ausleihen');
+  assert.equal(openApi.paths['/api/drones/{id}'].delete.summary, 'Drohne löschen');
+  assert.equal(openApi.paths['/api/student-groups/{id}'].delete.summary, 'Schülergruppe löschen');
   passed('Deutsche OpenAPI-Beschreibungen');
 } finally {
   browserSockets.forEach((socket) => socket.close());
