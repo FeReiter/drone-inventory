@@ -194,3 +194,7 @@ zusätzlichen Abnahmekriterien. Erfolgs-JSON-Feldnamen sind vor dem jeweiligen
 API-Task im Design zu konkretisieren. Der auf PDF-Seite 43 erwähnte zusätzliche
 Leitfaden liegt weiterhin nicht vor. Issue-Zuordnung erfolgt vor Implementierung;
 dieser Auftrag erstellt keine Issues und gibt keine Implementierung frei.
+
+## Einstieg in die Drohnenverwaltung
+
+Die Root-Komponente bindet die vorhandenen Formulare und Listen mit ihren bisherigen Aktualisierungen direkt ein. Das leere Routing und das Angular-Beispieltemplate entfallen. Der Root-Integrationstest verwendet die echten Komponenten mit simulierten REST-Antworten. Firefox prüft den Einstieg zusätzlich im sichtbaren Bereich.

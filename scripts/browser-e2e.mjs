@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, open, readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, open, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -13,8 +13,9 @@ const frontend = join(root, 'frontend/drone-inventory-ui');
 const work = await mkdtemp(join(tmpdir(), 'drone-inventory-browser-'));
 const dotnet = process.env.DOTNET ?? 'dotnet';
 const ef = process.env.DOTNET_EF;
-const apiUrl = 'http://localhost:5250';
-const uiUrl = 'http://127.0.0.1:4420';
+const apiUrl = 'http://localhost:' + (process.env.BROWSER_API_PORT ?? '5250');
+const uiPort = process.env.BROWSER_UI_PORT ?? '4420';
+const uiUrl = 'http://localhost:' + uiPort;
 const env = {
   ...process.env,
   ASPNETCORE_ENVIRONMENT: 'Development',
@@ -188,8 +189,10 @@ try {
   passed('Migration auf neuer SQLite-Datei');
   let api = await startBackend();
 
-  await start(process.execPath, ['node_modules/@angular/cli/bin/ng.js', 'serve', '--host', '127.0.0.1', '--port', '4420'],
-    frontend, 'angular');
+  const proxyConfig = join(work, 'proxy.json');
+  await writeFile(proxyConfig, JSON.stringify({ '/api/**': { target: apiUrl } }));
+  await start(process.execPath, ['node_modules/@angular/cli/bin/ng.js', 'serve', '--port', uiPort,
+    '--proxy-config', proxyConfig], frontend, 'angular');
   await until('Angular und REST-Proxy bereit', async () => (await fetchLocal(`${uiUrl}/api/drones`)).ok);
   const profile = join(work, 'firefox');
   await mkdir(profile);
@@ -203,7 +206,13 @@ try {
   const openTab = await connectBrowser(`${browserUrl}/session`);
   const main = await openTab();
   try {
-    await until('Drone-Formular sichtbar', () => main.run(() => Boolean(document.querySelector('#drone-name'))));
+    await until('Drohnenverwaltung im sichtbaren Bereich', () => main.run(() => {
+      const field = document.querySelector('#drone-name');
+      return document.querySelector('main > h1')?.textContent === 'Drohnenverwaltung' &&
+        field && field.getBoundingClientRect().top < innerHeight &&
+        !document.querySelector('a[href*="angular.dev"]');
+    }));
+    passed('Drohnenverwaltung öffnet direkt im Browser');
   } catch (error) {
     console.error(await main.run(() => ({ url: location.href, title: document.title, body: document.body?.innerText })));
     throw error;
