@@ -12,11 +12,11 @@ nicht als beschlossene Anforderungen ausgeben.
 - `frontend/drone-inventory-ui/`: Angular mit TypeScript.
 - Das Frontend kommuniziert ausschließlich über REST/JSON mit dem Backend;
   direkter Datenbankzugriff aus dem Frontend ist ausgeschlossen.
-- Entity Framework Core und SQLite sind für die Persistenz vorgesehen.
+- Entity Framework Core und SQLite übernehmen die Persistenz.
 - Das Backend setzt Fachregeln durch; das Frontend stellt die Bedienung bereit.
 
-Derzeit existieren nur Grundgerüste. Im Rahmen der OpenSpec-Einrichtung keine
-Geschäftslogik oder Datenbank erstellen. Bestehende Projekte nur bei Bedarf ändern.
+Der initiale Change ist archiviert. Die vier Hauptspezifikationen unter
+`openspec/specs/` beschreiben den vereinbarten Stand.
 
 ## Domänensprache und Regeln
 
@@ -85,8 +85,8 @@ Bedarf `openspec init --tools codex --language German --no-animation` ausführen
    erfüllten Akzeptanzkriterien verwenden; Issues erst nach Abschluss schließen.
 
 Keine Issues automatisch anlegen; neue Issues nur bei ausdrücklichem Auftrag.
-Für die aktuelle Dokumentationsarbeit weder Issues noch einen OpenSpec-Change anlegen
-oder vorschlagen. REQ-001 bis REQ-010 bleiben unimplementiert.
+Für reine Dokumentationsänderungen ohne fachliche Auswirkung ist kein neuer
+OpenSpec-Change erforderlich.
 
 ## Out of Scope
 

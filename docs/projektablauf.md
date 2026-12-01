@@ -20,7 +20,7 @@ oder den Zeitpunkt eines Pushs.
 Die Reihenfolge von Installation, Anmeldung und Project-Erstellung lässt sich
 nicht vollständig rekonstruieren. Die ersten drei Abschnitte ordnen diese
 Vorbereitungen sachlich ein; nur belegte Zeitpunkte werden als solche genannt.
-Ein separater SYP-Projektauftrag liegt nicht im Repository vor.
+Der [Projektauftrag](source/INF4_SYP_19_Projektauftrag_Drohnenverwaltung.pdf) wurde später im Repository ergänzt. Frühere Abschnitte halten den damaligen Stand fest.
 
 ## 1. Entwicklungsumgebung vorbereiten
 
@@ -94,7 +94,7 @@ Der genaue Erstellungsbefehl und der Zeitpunkt der Sichtbarkeitseinstellung sind
 Das [GitHub Project „Drone Inventory“](https://github.com/users/FeReiter/projects/1)
 ist als Project Nr. 1 unter FeReiter vorhanden, geöffnet und **privat**.
 Die Öffentlichkeit des Repositorys gilt also nicht automatisch auch für das
-Project. Sein genaues Erstellungsdatum wurde nicht ermittelt. Aktuell enthält es
+Project. Sein genaues Erstellungsdatum wurde nicht ermittelt. Zum damaligen Recherchezeitpunkt enthielt es
 keine Einträge. Die Repository-Abfrage liefert keine verknüpften Projects;
 eine ausdrückliche Verknüpfung mit dem Repository ist damit nicht nachgewiesen.
 
@@ -1257,7 +1257,7 @@ OpenSpec-Validierung und Git-Diff-Prüfungen erfolgreich.
 
 ## Task 3.4 – Angular-Formular zur Loan-Erstellung
 
-[Issue #19](https://github.com/FeReiter/drone-inventory/issues/19) auf .
+[Issue #19](https://github.com/FeReiter/drone-inventory/issues/19), umgesetzt in [PR #46](https://github.com/FeReiter/drone-inventory/pull/46).
 
 REQ-004/005. Das Angular-Formular lädt Drones und StudentGroups, zeigt IDs bei
 Namensgleichheit und sperrt Loaned Drones in der Auswahl. Wähle unter „Loan
@@ -1272,7 +1272,7 @@ Git-Diff-Prüfungen und separates Review erfolgreich.
 
 ## Task 3.5 – Zubehörmengen im Loan-Formular erfassen
 
-[Issue #20](https://github.com/FeReiter/drone-inventory/issues/20) auf .
+[Issue #20](https://github.com/FeReiter/drone-inventory/issues/20), umgesetzt in [PR #47](https://github.com/FeReiter/drone-inventory/pull/47).
 
 REQ-006. Das Formular bietet je ein Mengenfeld für Battery und Propeller.
 Leere Felder und Nullmengen ergeben keine Position. Mengen müssen ganzzahlig
@@ -1289,7 +1289,7 @@ Formular prüft diesen Zustand vor der Normalisierung. Der Test deckt ihn ab.
 
 ## Task 4.1 – Aktive Loans über die API anzeigen
 
-[Issue #21](https://github.com/FeReiter/drone-inventory/issues/21) auf .
+[Issue #21](https://github.com/FeReiter/drone-inventory/issues/21), umgesetzt in [PR #48](https://github.com/FeReiter/drone-inventory/pull/48).
 
 REQ-007. GET /api/loans/active liefert Id, Namen der Drone und StudentGroup,
 LoanDate sowie Battery- und Propeller-Mengen. Die SQLite-Abfrage berücksichtigt
@@ -1302,7 +1302,7 @@ Git-Diff-Prüfungen und separates Review erfolgreich.
 
 ## Task 4.2 – Aktive Loans in Angular anzeigen
 
-[Issue #22](https://github.com/FeReiter/drone-inventory/issues/22) auf .
+[Issue #22](https://github.com/FeReiter/drone-inventory/issues/22), umgesetzt in [PR #49](https://github.com/FeReiter/drone-inventory/pull/49).
 
 REQ-007. Die Tabelle „Aktive Loans“ zeigt Drone, StudentGroup, LoanDate und
 beide Mengen. Nach erfolgreichem Anlegen lädt sie neu. Bei Ladefehlern bietet
@@ -1314,7 +1314,7 @@ Git-Diff-Prüfungen und separates Review erfolgreich.
 
 ## Task 5.1 – Loan über die API zurückgeben
 
-[Issue #23](https://github.com/FeReiter/drone-inventory/issues/23) auf .
+[Issue #23](https://github.com/FeReiter/drone-inventory/issues/23), umgesetzt in [PR #50](https://github.com/FeReiter/drone-inventory/pull/50).
 
 REQ-008/009. POST /api/loans/{id}/return ohne Body setzt Status und Wiener
 ReturnDate in einer SQLite-Schreibtransaktion. HTTP 200 liefert Id, Returned
@@ -1329,7 +1329,7 @@ Git-Diff-Prüfungen und separates Review erfolgreich.
 
 ## Task 5.6 – Atomare und konkurrierende Rückgaben mit SQLite prüfen
 
-[Issue #24](https://github.com/FeReiter/drone-inventory/issues/24) auf .
+[Issue #24](https://github.com/FeReiter/drone-inventory/issues/24), umgesetzt in [PR #51](https://github.com/FeReiter/drone-inventory/pull/51).
 
 REQ-008/009. Der HTTP-Konkurrenztest verwendet zwei gleichzeitig geöffnete,
 ungepoolte SQLite-Verbindungen und unterschiedliche Wiener Kalendertage.
@@ -1343,7 +1343,7 @@ Git-Diff-Prüfungen und separates Review erfolgreich.
 
 ## Task 5.2 – Ausleihhistorie über die API anzeigen
 
-[Issue #25](https://github.com/FeReiter/drone-inventory/issues/25) auf .
+[Issue #25](https://github.com/FeReiter/drone-inventory/issues/25), umgesetzt in [PR #52](https://github.com/FeReiter/drone-inventory/pull/52).
 
 REQ-010. GET /api/loans/history liefert nur Returned Loans einschließlich
 Id, Drone, StudentGroup, LoanDate, ReturnDate, Status und beider Mengen.
@@ -1356,7 +1356,7 @@ Git-Diff-Prüfungen und separates Review erfolgreich.
 
 ## Task 5.3 – Loan in Angular zurückgeben
 
-[Issue #26](https://github.com/FeReiter/drone-inventory/issues/26) auf .
+[Issue #26](https://github.com/FeReiter/drone-inventory/issues/26), umgesetzt in [PR #53](https://github.com/FeReiter/drone-inventory/pull/53).
 
 REQ-008/009. In „Aktive Loans“ löst „Zurückgeben“ die Aktion per POST ohne
 Body aus. Nach Erfolg verschwindet die Zeile, die aktive Liste und die
@@ -1369,7 +1369,7 @@ Git-Diff-Prüfungen und separates Review erfolgreich.
 
 ## Task 5.4 – Ausleihhistorie in Angular anzeigen
 
-[Issue #27](https://github.com/FeReiter/drone-inventory/issues/27) auf .
+[Issue #27](https://github.com/FeReiter/drone-inventory/issues/27), umgesetzt in [PR #54](https://github.com/FeReiter/drone-inventory/pull/54).
 
 REQ-010. Im Bereich „Ausleihhistorie“ erscheint eine zurückgegebene Loan
 mit Drone, StudentGroup, Status, beiden Daten und beiden Zubehörmengen.
@@ -1383,7 +1383,7 @@ Git-Diff-Prüfungen und separates Review erfolgreich.
 
 ## Task 5.5 – Erneute Ausleihe nach Rückgabe in SQLite prüfen
 
-[Issue #28](https://github.com/FeReiter/drone-inventory/issues/28) auf .
+[Issue #28](https://github.com/FeReiter/drone-inventory/issues/28), umgesetzt in [PR #55](https://github.com/FeReiter/drone-inventory/pull/55).
 
 REQ-002/004/008/009/010. Der HTTP-Integrationstest legt eine Loan an,
 gibt sie zurück und liest sie über eine neue ungepoolte Verbindung aus
@@ -1396,7 +1396,7 @@ Git-Diff-Prüfungen und separates Review erfolgreich.
 
 ## Task 6.1 – Browser-Gesamtablauf mit frischer SQLite-Datei prüfen
 
-[Issue #29](https://github.com/FeReiter/drone-inventory/issues/29) auf .
+[Issue #29](https://github.com/FeReiter/drone-inventory/issues/29), umgesetzt in [PR #56](https://github.com/FeReiter/drone-inventory/pull/56).
 
 REQ-001 bis REQ-010. scripts/browser-e2e.mjs startet Angular, ASP.NET und
 Firefox über WebDriver BiDi. Der Test migriert eine neue temporäre SQLite-Datei,
@@ -1417,7 +1417,7 @@ Git-Diff-Prüfungen und separates Review erfolgreich.
 
 ## Task 6.2 – OpenSpec-Szenarien und Startanleitung abschließend prüfen
 
-[Issue #30](https://github.com/FeReiter/drone-inventory/issues/30) auf .
+[Issue #30](https://github.com/FeReiter/drone-inventory/issues/30), umgesetzt in [PR #57](https://github.com/FeReiter/drone-inventory/pull/57).
 
 REQ-001 bis REQ-010. Die folgende Zuordnung nennt für jedes der 30
 OpenSpec-Szenarien einen ausgeführten Test. Die Backend-Klassen stehen in
@@ -1516,4 +1516,160 @@ im ausgegebenen Testverzeichnis gespeichert.
 
 .NET-Build ohne Warnungen, 90 Backend-Tests, Angular-Build, 37 Frontend-Tests,
 `npm audit` ohne gemeldete Schwachstellen und strikte OpenSpec-Validierung
-waren erfolgreich. GitHub meldete für PR #60 keine CI-Checks.
+waren erfolgreich. GitHub meldete für die Lokalisierungs-PR #61 keine CI-Checks.
+
+## 15. Integrierter Stand und Projektabschluss am 1. Dezember 2026
+
+### Auftrag, Planung und tatsächliche Umsetzung
+
+Der [Projektauftrag](source/INF4_SYP_19_Projektauftrag_Drohnenverwaltung.pdf)
+fordert REQ-001 bis REQ-010, eine nachvollziehbare Entwicklung vom Requirement
+bis zum Test sowie ein abgabefähiges Repository mit GitHub-Issues, gefülltem
+Project, PRs mit Reviews, lauffähiger Anwendung und archivierten Specs. Die
+[Requirements](requirements.md) halten die PDF-Vorgaben und die bestätigten
+Präzisierungen fest. Das [DDD-Modell](ddd.md) verwendet Drone, StudentGroup,
+Loan und LoanItem. Angular kommuniziert über REST/JSON mit ASP.NET Core 10.
+Dort werden die Fachregeln durchgesetzt. EF Core und SQLite sichern die
+dauerhafte Aufbewahrung und begrenzen aktive Loans je Drone über einen
+partiellen eindeutigen Index.
+
+Das Grundgerüst wurde am 11.11.2026 vor dem fachlichen Change eingecheckt.
+Es folgten OpenSpec mit Codex-Integration, die Regeln in AGENTS.md und die
+drei GitHub-Workflow-Skills. PR #4 dokumentiert die nach Benutzerfreigabe
+überarbeitete Planung mit Proposal, Design, Specs und Tasks. PR #31
+verknüpft die 26 ursprünglichen Tasks mit Issues #5 bis #30. Ergänzungen wie
+Einzelinventarisierung, Verantwortliche, Schadensverwaltung oder SSID als
+eigenes Feld sind Beispiele für spätere Change Requests. Im Repository gibt
+es keinen Auftrag zu einem dieser zusätzlichen Changes und das PDF verlangt
+keine Milestones. [Planung #4](https://github.com/FeReiter/drone-inventory/pull/4)
+· [Issue-Zuordnung #31](https://github.com/FeReiter/drone-inventory/pull/31)
+
+Die PRs #32 bis #35 integrierten am 18.11.2026 EF Core/SQLite, Migrationen
+und Backend-Grundlagen. Die PRs #36 bis #57 integrierten am 29.11.2026 die
+REST-Operationen, Angular-Funktionen und Szenariennachweise. Laut
+Projektverlauf wurden die frühen PRs manuell gemergt. Später liefen
+Implementierung, Agentenprüfung und Merge in angeleiteten automatisierten
+Durchläufen, weiterhin mit eigener PR je Task. Die Git-Historie belegt
+Reihenfolge, Branches und Merge-Commits. Ob ein einzelner Merge in der
+Weboberfläche oder per CLI ausgelöst wurde, lässt sich aus einem Merge-Commit
+allein nicht ablesen. Die in den PR-Beschreibungen und früheren Abschnitten
+genannten separaten Reviews sind Nachweise aus dem Agenten-Workflow. Die
+28 Implementierungs-PRs enthalten keine formalen GitHub-Review-Einträge.
+Das bestätigte fachliche Spec-Review vor der Implementierung ist in PR #4
+und Abschnitt 13 dokumentiert. Eine menschliche Codefreigabe für jede PR
+ist aus den vorliegenden GitHub-Daten nicht belegbar.
+
+PR #60 korrigierte die Angular-Startseite und sicherte den echten ersten
+Bildschirm ab. PR #61 lokalisierte Bedienung und OpenAPI-Texte und erweiterte
+den Browser-Nachweis. Die 26 ursprünglichen Tasks und die zwei nachgetragenen
+Frontend-Tasks waren beim Abschluss vollständig integriert.
+[Startseite #60](https://github.com/FeReiter/drone-inventory/pull/60) ·
+[Lokalisierung #61](https://github.com/FeReiter/drone-inventory/pull/61)
+
+### Aufgetretene Hindernisse
+
+| Problem | Nachgewiesene Behandlung |
+| --- | --- |
+| Systemweites .NET SDK 10.0.114 ohne vollständige ASP.NET-Core-Installation und mit NETSDK1226 | Die abschließenden Prüfungen liefen mit dem vorhandenen lokalen SDK 10.0.401 und EF-CLI 10.0.14. |
+| Fremdbesessene lokale Git-Verzeichnisse und FETCH_HEAD im älteren Checkout | Abschnitt 10 dokumentiert den anderen Branchnamen, Fetch ohne FETCH_HEAD und einen isolierten Checkout für Commit und Push. |
+| In der Projektarbeit berichtete GitHub-GraphQL-Timeouts | Für historische Fehlermeldungen, genaue Ursachen und Wiederholungszahlen liegt kein Rohprotokoll vor. Der Abschluss nutzte paginierte REST-Abfragen für Issues und PRs sowie eine eigenständige Project-Abfrage. Schreibzugriffe wurden überprüft. |
+| Temporäre Checkouts während der Planung und Umsetzung | Abschnitte 10 und 14 dokumentieren die isolierten Arbeitskopien. Beim Abschluss diente ein separater Git-Worktree als sauberer Prüfstand. Die regulären Startbefehle setzen nur einen normalen Klon voraus. |
+| Angular-Standardseite vor den Fachkomponenten | Root-Template vereinfacht, Angular-Root-Test und Browserprüfung der sichtbaren Einstiegsansicht ergänzt. |
+| Fehlende NuGet-Assets bei der ersten Migration aus einem frischen Klon | Der erste Versuch meldete NETSDK1004. Ein zweiter frischer Klon bestätigte `dotnet restore`, Migration, Backend-Start, Angular-Start und den API-Proxy mit den korrigierten README-Befehlen. |
+
+### GitHub-Abgleich
+
+Das öffentliche Repository verwendet jetzt `main` als Standardbranch. `master`
+bleibt vorhanden. Im Project „Drone Inventory“ stehen alle 28 Issues auf Done.
+Die Issues sind geschlossen. Für jede zugehörige PR wurde der Merge-Commit auf
+`origin/main` nachgewiesen. Die Issue-Bodies verweisen auf die archivierten
+Artefakte und ihre Umsetzungs-PR. Die vollständige Zuordnung steht unten.
+Das Project ist mit dem Repository verknüpft und privat. Für die spätere Prüfung muss der Zugriff auf das
+Project mit der Schule geklärt sein. Der Projektauftrag verlangt ein gefülltes
+Project, aber keine öffentliche Sichtbarkeit des Boards.
+[Repository](https://github.com/FeReiter/drone-inventory) ·
+[Project](https://github.com/users/FeReiter/projects/1)
+
+### Ausgeführte Abschlussprüfungen
+
+Die Integrationsprüfung startete auf `d0f7d4016bcc2de7c82484d631cab3e06d655d24`.
+Die Testzuordnung für die 30 ursprünglichen fachlichen Szenarien steht unter
+Task 6.2. Angular-Root-Test und Firefox decken zusätzlich den direkten
+Einstieg, die deutsche mobile Ansicht und die deutschen OpenAPI-Texte ab.
+
+| Befehl | Ergebnis |
+| --- | --- |
+| `dotnet build backend/DroneInventory.Api/DroneInventory.Api.csproj` | Erfolgreich, 0 Warnungen, 0 Fehler |
+| `dotnet test backend/DroneInventory.Api.Tests/DroneInventory.Api.Tests.csproj` | 90 bestanden, 0 fehlgeschlagen, 0 übersprungen |
+| `npm ci`, `npm run build`, `npm test -- --watch=false` im Frontend | Installation und Build erfolgreich, 37 Tests in 7 Dateien bestanden |
+| `npm audit` im Frontend | 0 gemeldete Schwachstellen |
+| `dotnet ef migrations has-pending-model-changes` | Modell entspricht dem letzten Migrations-Snapshot |
+| `node scripts/browser-e2e.mjs` | Vor und nach Archivierung erfolgreich. Frische SQLite-Datei, direkter Einstieg ohne Angular-Beispiel, Ausleihe mit Zubehör, HTTP 409, Rückgabe, Historie, erneute Ausleihe und zwei Backend-Neustarts. Deutsche Datums- und OpenAPI-Texte sowie mobile Ansicht geprüft. |
+| `openspec validate initial-drone-lending-system --strict --no-interactive` | Aktiver Change vor der Archivierung gültig |
+| `openspec validate --all --strict --no-interactive` und `openspec validate --archived --strict --no-interactive` | 4 Hauptspezifikationen und 1 archivierter Change gültig |
+| `openspec list --json` | Nach der Archivierung keine aktiven Changes |
+
+GitHub meldete für die 28 Implementierungs-PRs keine CI-Checks im
+StatusCheckRollup. Die Ergebnisse in dieser Tabelle stammen aus tatsächlich
+ausgeführten lokalen Prüfungen. Es wurde kein zusätzlicher manueller
+Funktionstest durchgeführt.
+
+### Archivierung und Abgabe
+
+Nach Prüfung aller 28 Tasks, Issues, Merge-Commits und Testnachweise
+archivierte OpenSpec 1.16.0 den Change mit
+`openspec archive initial-drone-lending-system --yes`. Die acht Dateien
+einschließlich Metadaten liegen bytegleich im Archiv. Die CLI übernahm zwölf
+Anforderungen in die vier dauerhaften Spezifikationen. Die automatisch
+generierte Purpose-Vorlage für `application` wurde anhand der bestehenden
+Szenarien ausgefüllt. Der Inhaltsvergleich bestätigte die Übernahme aller
+Anforderungen und Szenarien. Die Archivierung wurde separat veröffentlicht und
+nach Prüfung regulär gemergt.
+[Archivierungs-PR #62](https://github.com/FeReiter/drone-inventory/pull/62) ·
+[Archiv](../openspec/changes/archive/2026-12-01-initial-drone-lending-system/) ·
+[Hauptspezifikationen](../openspec/specs/)
+
+Der technische Lieferstand ist im Repository enthalten. Die Schulabgabe und
+Präsentation stehen aus. Das PDF verweist auf einen zusätzlichen SYP-Leitfaden,
+der nicht im Repository vorliegt. Etwaige dort geregelte Formalitäten können
+hier nicht überprüft werden. Die Präsentation soll insbesondere das
+Verständnis des DDD-Modells, der Ausleihregel, der Spezifikationen und der
+Tests zeigen. Dafür gibt es eine [Präsentationsgrundlage](praesentationsgrundlage.md).
+
+### Zuordnung aller Implementierungs-Tasks
+
+Die Akzeptanzkriterien sind in den Issue-Bodies und archivierten Tasks erhalten.
+Die PRs enthalten die je Task dokumentierten Prüfungen. Die Abschnitte zu den
+einzelnen Tasks und die Szenarienmatrix ergänzen die Zuordnung zum ausgeführten
+Testcode. Alle unten aufgeführten Merge-Commits sind in `main` enthalten.
+
+| Task | Issue mit Akzeptanzkriterien | REQ | Branch | PR mit Testnachweis | Merge-Commit |
+| --- | --- | --- | --- | --- | --- |
+| 1.1 | [#5](https://github.com/FeReiter/drone-inventory/issues/5) | REQ-001–010 | `feat/5-ef-core-sqlite` | [#32](https://github.com/FeReiter/drone-inventory/pull/32) | [`81c5be87ef`](https://github.com/FeReiter/drone-inventory/commit/81c5be87ef4b987a073010e31d3b20d4b1ddf9dc) |
+| 1.3 | [#6](https://github.com/FeReiter/drone-inventory/issues/6) | REQ-001, REQ-003, REQ-004, REQ-006, REQ-009, REQ-010 | `feat/6-initial-sqlite-schema` | [#33](https://github.com/FeReiter/drone-inventory/pull/33) | [`8132a56a7c`](https://github.com/FeReiter/drone-inventory/commit/8132a56a7c0d5bae667ba8812676ed270b045de5) |
+| 1.2 | [#7](https://github.com/FeReiter/drone-inventory/issues/7) | REQ-005 | `feat/7-active-loan-index` | [#34](https://github.com/FeReiter/drone-inventory/pull/34) | [`49e83c8e2c`](https://github.com/FeReiter/drone-inventory/commit/49e83c8e2c274687bdc1c5240cadc8bf651ce381) |
+| 1.4 | [#8](https://github.com/FeReiter/drone-inventory/issues/8) | REQ-001, REQ-003, REQ-004, REQ-008, REQ-009 | `feat/8-clock-problem-details` | [#35](https://github.com/FeReiter/drone-inventory/pull/35) | [`051a3023be`](https://github.com/FeReiter/drone-inventory/commit/051a3023bed2df9327673097c4a365f2f8b1cb92) |
+| 2.1 | [#9](https://github.com/FeReiter/drone-inventory/issues/9) | REQ-001 | `feat/9-create-drone` | [#36](https://github.com/FeReiter/drone-inventory/pull/36) | [`8c609ea89b`](https://github.com/FeReiter/drone-inventory/commit/8c609ea89b78d6e44dcc8ec99708b4114ef87faf) |
+| 2.2 | [#10](https://github.com/FeReiter/drone-inventory/issues/10) | REQ-002 | `feat/10-list-drones` | [#37](https://github.com/FeReiter/drone-inventory/pull/37) | [`8f71868795`](https://github.com/FeReiter/drone-inventory/commit/8f71868795da4f95e5fea26e80d1406836b9e64c) |
+| 2.3 | [#11](https://github.com/FeReiter/drone-inventory/issues/11) | REQ-003, REQ-004 | `feat/11-student-groups` | [#38](https://github.com/FeReiter/drone-inventory/pull/38) | [`5c5e8c3b96`](https://github.com/FeReiter/drone-inventory/commit/5c5e8c3b964b419d5ce063bff0664f40b3d7bde3) |
+| 2.4 | [#12](https://github.com/FeReiter/drone-inventory/issues/12) | REQ-001 | `feat/12-drone-form` | [#39](https://github.com/FeReiter/drone-inventory/pull/39) | [`02ad6d608f`](https://github.com/FeReiter/drone-inventory/commit/02ad6d608f342177d58d14e603b63efd64f4fcb7) |
+| 2.5 | [#13](https://github.com/FeReiter/drone-inventory/issues/13) | REQ-002 | `feat/13-drone-list` | [#40](https://github.com/FeReiter/drone-inventory/pull/40) | [`928a331fa2`](https://github.com/FeReiter/drone-inventory/commit/928a331fa25d74e7eda9e28931902d0ca958285e) |
+| 2.6 | [#14](https://github.com/FeReiter/drone-inventory/issues/14) | REQ-003 | `feat/14-student-group-form` | [#41](https://github.com/FeReiter/drone-inventory/pull/41) | [`300d9955a3`](https://github.com/FeReiter/drone-inventory/commit/300d9955a3bda88134457a85147ea2b11aa6698b) |
+| 3.2 | [#15](https://github.com/FeReiter/drone-inventory/issues/15) | REQ-004, REQ-006 | `feat/15-loan-validation` | [#42](https://github.com/FeReiter/drone-inventory/pull/42) | [`e52247ebf2`](https://github.com/FeReiter/drone-inventory/commit/e52247ebf29d571f6b858b9be3a2a758f41b22f1) |
+| 3.1 | [#16](https://github.com/FeReiter/drone-inventory/issues/16) | REQ-004, REQ-005, REQ-006 | `feat/16-create-loan` | [#43](https://github.com/FeReiter/drone-inventory/pull/43) | [`190868d003`](https://github.com/FeReiter/drone-inventory/commit/190868d00310056b4a50c9f1478815023f392057) |
+| 3.3 | [#17](https://github.com/FeReiter/drone-inventory/issues/17) | REQ-004, REQ-005 | `feat/17-concurrent-loans` | [#44](https://github.com/FeReiter/drone-inventory/pull/44) | [`9c92ad5051`](https://github.com/FeReiter/drone-inventory/commit/9c92ad50518a243dd12ecedea7c729024c64270a) |
+| 3.6 | [#18](https://github.com/FeReiter/drone-inventory/issues/18) | REQ-004, REQ-006 | `feat/18-loan-rollback` | [#45](https://github.com/FeReiter/drone-inventory/pull/45) | [`a3eab769c1`](https://github.com/FeReiter/drone-inventory/commit/a3eab769c11703e6dedf946cef55ab90258880b1) |
+| 3.4 | [#19](https://github.com/FeReiter/drone-inventory/issues/19) | REQ-004, REQ-005 | `feat/19-loan-form` | [#46](https://github.com/FeReiter/drone-inventory/pull/46) | [`7944fdc75f`](https://github.com/FeReiter/drone-inventory/commit/7944fdc75f8e06fbe3892652f905dc2403a5a8d2) |
+| 3.5 | [#20](https://github.com/FeReiter/drone-inventory/issues/20) | REQ-006 | `feat/20-loan-items` | [#47](https://github.com/FeReiter/drone-inventory/pull/47) | [`bdcc8552a1`](https://github.com/FeReiter/drone-inventory/commit/bdcc8552a1010b32a6b919e47196883a30aa59ce) |
+| 4.1 | [#21](https://github.com/FeReiter/drone-inventory/issues/21) | REQ-007 | `feat/21-active-loan-api` | [#48](https://github.com/FeReiter/drone-inventory/pull/48) | [`3371fda08f`](https://github.com/FeReiter/drone-inventory/commit/3371fda08f1bbfe08971aacd7f531a094bad0a23) |
+| 4.2 | [#22](https://github.com/FeReiter/drone-inventory/issues/22) | REQ-007 | `feat/22-active-loan-ui` | [#49](https://github.com/FeReiter/drone-inventory/pull/49) | [`7c2b1c13c6`](https://github.com/FeReiter/drone-inventory/commit/7c2b1c13c6b4e4dc3e9974b3d6f6ee88924b7362) |
+| 5.1 | [#23](https://github.com/FeReiter/drone-inventory/issues/23) | REQ-008, REQ-009 | `feat/23-return-loan-api` | [#50](https://github.com/FeReiter/drone-inventory/pull/50) | [`fddc35e493`](https://github.com/FeReiter/drone-inventory/commit/fddc35e49332cfd1027ee1e097d4a6c8c322c532) |
+| 5.6 | [#24](https://github.com/FeReiter/drone-inventory/issues/24) | REQ-008, REQ-009 | `feat/24-return-atomicity` | [#51](https://github.com/FeReiter/drone-inventory/pull/51) | [`ff2943d0a5`](https://github.com/FeReiter/drone-inventory/commit/ff2943d0a546725ca1aa377633238b3ac19beac6) |
+| 5.2 | [#25](https://github.com/FeReiter/drone-inventory/issues/25) | REQ-010 | `feat/25-history-api` | [#52](https://github.com/FeReiter/drone-inventory/pull/52) | [`3dedec0ec9`](https://github.com/FeReiter/drone-inventory/commit/3dedec0ec98d02b3ae1fd56ced492c8800901466) |
+| 5.3 | [#26](https://github.com/FeReiter/drone-inventory/issues/26) | REQ-008, REQ-009 | `feat/26-return-loan-ui` | [#53](https://github.com/FeReiter/drone-inventory/pull/53) | [`f34781f3d8`](https://github.com/FeReiter/drone-inventory/commit/f34781f3d8a00b1fd52159a76f6354d506cf475d) |
+| 5.4 | [#27](https://github.com/FeReiter/drone-inventory/issues/27) | REQ-010 | `feat/27-history-ui` | [#54](https://github.com/FeReiter/drone-inventory/pull/54) | [`0f17a1fe4b`](https://github.com/FeReiter/drone-inventory/commit/0f17a1fe4be44bf3976cb2b88377c5a592876c37) |
+| 5.5 | [#28](https://github.com/FeReiter/drone-inventory/issues/28) | REQ-002, REQ-004, REQ-008, REQ-009, REQ-010 | `feat/28-reloans-sqlite` | [#55](https://github.com/FeReiter/drone-inventory/pull/55) | [`66ebea7ab7`](https://github.com/FeReiter/drone-inventory/commit/66ebea7ab75bf14d6ceb1e4cbbcf358d64b6d1ad) |
+| 6.1 | [#29](https://github.com/FeReiter/drone-inventory/issues/29) | REQ-001–010 | `feat/29-browser-e2e` | [#56](https://github.com/FeReiter/drone-inventory/pull/56) | [`ec7f4d08b5`](https://github.com/FeReiter/drone-inventory/commit/ec7f4d08b588a6d19f1472ab0e4d16204ac61535) |
+| 6.2 | [#30](https://github.com/FeReiter/drone-inventory/issues/30) | REQ-001–010 | `feat/30-scenario-verification` | [#57](https://github.com/FeReiter/drone-inventory/pull/57) | [`9614da08d9`](https://github.com/FeReiter/drone-inventory/commit/9614da08d934d5c5cfd82ff75efbd49d93390cda) |
+| 7.1 | [#58](https://github.com/FeReiter/drone-inventory/issues/58) | REQ-001–010 (Einstieg) | `fix/58-angular-startseite` | [#60](https://github.com/FeReiter/drone-inventory/pull/60) | [`583625eddb`](https://github.com/FeReiter/drone-inventory/commit/583625eddbd6549489bd1646ad931f1e440685fe) |
+| 7.2 | [#59](https://github.com/FeReiter/drone-inventory/issues/59) | REQ-001–010 | `feat/59-deutsche-oberflaeche` | [#61](https://github.com/FeReiter/drone-inventory/pull/61) | [`d0f7d4016b`](https://github.com/FeReiter/drone-inventory/commit/d0f7d4016bcc2de7c82484d631cab3e06d655d24) |
