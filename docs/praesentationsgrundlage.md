@@ -201,3 +201,63 @@ Agenten-Reviews und Testberichte stehen in den PR-Bodies und im
   den dauerhaften Hauptspezifikationen.
 - Terminalausgabe der Builds, 90 Backend-Tests, 37 Frontend-Tests,
   Firefox-Gesamttest und OpenSpec-Validierung.
+
+## Nachträglicher Change Request zu REQ-011 und REQ-012
+
+Nach dem ursprünglichen Projektabschluss wurde Soft Delete für Drones und
+StudentGroups als eigener Change umgesetzt.
+
+| Requirement | Verhalten | Spezifikation |
+| --- | --- | --- |
+| REQ-011 | Eine Drone ohne aktive Loan kann gelöscht werden. | [Drone](../openspec/specs/drone/spec.md) |
+| REQ-012 | Eine StudentGroup ohne aktive Loan kann gelöscht werden. | [StudentGroup](../openspec/specs/student-group/spec.md) |
+
+**So lässt sich Soft Delete erklären.** Ein Löschmerkmal nimmt den Datensatz
+aus der laufenden Verwaltung und Ausleihwahl. Namen und Verweise bleiben in
+SQLite gespeichert, sodass die Historie lesbar bleibt. Die beiden
+DELETE-Operationen liefern HTTP 204 auch bei Wiederholung, HTTP 409 bei
+aktiver Loan und HTTP 404 bei einer unbekannten Id. Die Loan-Erstellung
+prüft das Löschmerkmal innerhalb derselben Art von SQLite-Schreibtransaktion
+wie DELETE. So gewinnt bei gleichzeitigen Anfragen genau eine der
+Operationen. Die Migration ergänzt das Merkmal mit false für vorhandene
+Daten.
+
+**Nachweiskette.** [Requirements](requirements.md#nachträglicher-change-request)
+→ [Delta-Specs und Tasks](../openspec/changes/archive/2026-12-01-soft-delete-drones-and-student-groups/)
+→ [Backend-Issue #64](https://github.com/FeReiter/drone-inventory/issues/64)
+→ [Backend-PR #68](https://github.com/FeReiter/drone-inventory/pull/68)
+→ [HTTP- und Konkurrenztests](../backend/DroneInventory.Api.Tests/LoanEndpointsTests.cs)
+und [Upgrade-Test](../backend/DroneInventory.Api.Tests/InitialSchemaTests.cs).
+Für die UI folgen [Issue #65](https://github.com/FeReiter/drone-inventory/issues/65)
+und [PR #69](https://github.com/FeReiter/drone-inventory/pull/69) mit deutschen
+Dialogen und [Komponententests](../frontend/drone-inventory-ui/src/app/inventory-delete.spec.ts).
+[Issue #66](https://github.com/FeReiter/drone-inventory/issues/66), [PR #70](https://github.com/FeReiter/drone-inventory/pull/70)
+und [Firefox-Skript](../scripts/browser-e2e.mjs) schließen die Kette mit dem
+Nachweis am laufenden System. [Archivierungs-PR #71](https://github.com/FeReiter/drone-inventory/pull/71)
+zeigt die Übernahme in die Hauptspezifikationen.
+
+**Endstand der Erweiterung.** 12 nummerierte Requirements, 31 erledigte
+Tasks, 31 geschlossene Issues auf Done, 41 gemergte PRs. 99 Backend-Tests
+und 48 Angular-Tests sowie ein gesonderter Firefox-Gesamttest bestanden.
+Die drei neuen Task-PRs erhielten jeweils ein separates automatisiertes
+Agenten-Review. Die Kennzahlen im Abschnitt „Probleme und Ergebnisse“ gelten
+für den vorherigen Projektstand.
+
+**Erweiterung der Live-Demo.** Bei einer aktiven Ausleihe in der Drohnen-
+und Schülergruppenliste auf „Löschen“ klicken. Den deutschen Dialog und die
+Konfliktmeldung zeigen. Nach der Rückgabe beide Löschungen bestätigen. In
+Listen und Ausleihwahl fehlen beide Einträge. In der Historie sind Namen,
+Ausleih- und Rückgabedatum sowie Zubehörmengen weiterhin sichtbar.
+
+**Zusätzliche Screenshots.**
+
+- Bestätigungsdialog mit Datensatzname, Id und der Schaltfläche „Abbrechen“.
+- Deutsche Konfliktmeldung bei aktiver Ausleihe. Die Einträge sind weiterhin in den Listen sichtbar.
+- Leere Listen und Ausleihwahl nach beiden Löschungen sowie Historie mit den ursprünglichen Namen und Mengen.
+- Auf Done stehende Issues #64 bis #66, [Migrationsdatei](../backend/DroneInventory.Api/Persistence/Migrations/20261201202220_SoftDeleteDronesAndStudentGroups.cs)
+  und die beiden separaten OpenSpec-Archive.
+- Terminalausgabe der vier neuen Firefox-Prüfpunkte und der 99 Backend- und 48 Angular-Tests.
+
+Der Firefox-Gesamttest speichert die Ansichten für Dialog, Konflikt und
+Historie als `04-loeschbestaetigung.png`, `05-loeschkonflikt.png` und
+`06-historie-nach-loeschung.png` im von ihm ausgegebenen Testverzeichnis.

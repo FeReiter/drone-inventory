@@ -5,11 +5,11 @@
 Verbindliche Quelle ist der vollständig gelesene, 43-seitige
 [Projektauftrag](source/INF4_SYP_19_Projektauftrag_Drohnenverwaltung.pdf).
 Seitenangaben beziehen sich auf die PDF-Seiten, einschließlich Titelblatt.
-Die REQ-Kennungen und Zuordnung stammen aus Seite 13; die Details aus Seiten
-14–18. Die folgenden SHALL-Sätze und Szenarien formulieren diese Vorgaben
-prüfbar aus. Sie beschreiben den geplanten Sollzustand, keine implementierte
-Funktion und noch keine OpenSpec-Spezifikation. Die Dokumente sind Input für
-den späteren OpenSpec-Workflow (Seite 13).
+REQ-001 bis REQ-010 stammen aus Seite 13, ihre Details aus Seiten 14–18.
+REQ-011 und REQ-012 stammen aus dem nachträglichen Change Request. Die
+SHALL-Sätze und Szenarien formulieren die Vorgaben prüfbar aus. Der
+umgesetzte Sollzustand steht in den
+[OpenSpec-Hauptspezifikationen](../openspec/specs/).
 
 Die gemeinsame Sprache umfasst ausschließlich die Entities Drone, StudentGroup,
 Loan und LoanItem; siehe [Domänenmodell](ddd.md). Battery und Propeller sind

@@ -59,6 +59,25 @@ Zubehörmengen und gib die Drohne über die Liste der aktiven Ausleihen zurück.
 Die Historie zeigt die abgeschlossene Ausleihe mit ihren Mengen.
 Zum Beenden beider Dienste in den Terminals `Strg+C` drücken.
 
+## Drohnen und Schülergruppen löschen
+
+In beiden Listen öffnet „Löschen“ einen Bestätigungsdialog. Wenn für den
+Datensatz eine aktive Ausleihe besteht, ist das Löschen erst nach der
+Rückgabe möglich. Nach erfolgreicher Löschung verschwinden Drohne oder
+Schülergruppe aus ihrer Liste und aus der Ausleihwahl. Namen und frühere
+Ausleihen bleiben in der Historie sichtbar.
+
+Die REST-Endpunkte sind `DELETE /api/drones/{id}` und
+`DELETE /api/student-groups/{id}`. Erfolg und Wiederholung liefern HTTP 204.
+Eine unbekannte Id liefert HTTP 404. Eine aktive Ausleihe führt zu HTTP 409.
+Die Fehlerantworten verwenden Problem-JSON. Neue Ausleihen mit gelöschten
+Zuordnungen werden mit HTTP 404 abgelehnt.
+
+Bei einem Update mit vorhandener SQLite-Datei die API vorübergehend beenden
+und `dotnet ef database update` wie oben im Backend-Ordner ausführen.
+Die Migration ergänzt das Löschmerkmal und erhält bestehende Daten,
+Zuordnungen und Zubehörmengen.
+
 ## Builds und Tests
 
 Vom Repository-Stamm aus ausführen:
@@ -80,7 +99,8 @@ node scripts/browser-e2e.mjs
 ```
 
 Das Skript migriert eine neue temporäre SQLite-Datei und startet Backend,
-Angular sowie Firefox. Die temporäre Datenbank, Logs und Screenshots verbleiben im ausgegebenen
+Angular sowie Firefox. Es prüft Ausleihe, Rückgabe, beide Löschvorgänge und
+die Historie nach einem Backend-Neustart. Die temporäre Datenbank, Logs und Screenshots verbleiben im ausgegebenen
 Pfad außerhalb des Repositorys. Bei belegten Ports können beispielsweise
 `BROWSER_API_PORT=5251 BROWSER_UI_PORT=4200` gesetzt werden. Optional wählen `DOTNET`, `DOTNET_EF` und `FIREFOX`
 die lokalen Programme für den Test.
@@ -109,4 +129,5 @@ und GitHub CLI beim Start nicht.
 - [Projektablauf und Testnachweise](docs/projektablauf.md)
 - [Präsentationsgrundlage](docs/praesentationsgrundlage.md)
 - [Dauerhafte OpenSpec-Spezifikationen](openspec/specs/)
-- [OpenSpec-Tasks](openspec/changes/archive/2026-12-01-initial-drone-lending-system/tasks.md)
+- [Nachträglicher OpenSpec-Change zu REQ-011 und REQ-012](openspec/changes/archive/2026-12-01-soft-delete-drones-and-student-groups/)
+- [Ursprüngliche OpenSpec-Tasks](openspec/changes/archive/2026-12-01-initial-drone-lending-system/tasks.md)

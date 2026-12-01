@@ -1673,3 +1673,72 @@ Testcode. Alle unten aufgeführten Merge-Commits sind in `main` enthalten.
 | 6.2 | [#30](https://github.com/FeReiter/drone-inventory/issues/30) | REQ-001–010 | `feat/30-scenario-verification` | [#57](https://github.com/FeReiter/drone-inventory/pull/57) | [`9614da08d9`](https://github.com/FeReiter/drone-inventory/commit/9614da08d934d5c5cfd82ff75efbd49d93390cda) |
 | 7.1 | [#58](https://github.com/FeReiter/drone-inventory/issues/58) | REQ-001–010 (Einstieg) | `fix/58-angular-startseite` | [#60](https://github.com/FeReiter/drone-inventory/pull/60) | [`583625eddb`](https://github.com/FeReiter/drone-inventory/commit/583625eddbd6549489bd1646ad931f1e440685fe) |
 | 7.2 | [#59](https://github.com/FeReiter/drone-inventory/issues/59) | REQ-001–010 | `feat/59-deutsche-oberflaeche` | [#61](https://github.com/FeReiter/drone-inventory/pull/61) | [`d0f7d4016b`](https://github.com/FeReiter/drone-inventory/commit/d0f7d4016bcc2de7c82484d631cab3e06d655d24) |
+
+## 16. Nachträglicher Change Request zu REQ-011 und REQ-012
+
+Nach Abschluss und Archivierung des ursprünglichen Auftrags wurde beauftragt,
+Drones und StudentGroups ohne aktive Loan löschen zu können. Der neue Change
+`soft-delete-drones-and-student-groups` übernahm diese zwei Anforderungen.
+Proposal, Design, Delta-Specs und die drei Tasks wurden vor der Implementierung
+strikt validiert und mit dem GitHub-Export-Skill in Issues und Project überführt.
+Das ursprüngliche Archiv zu REQ-001 bis REQ-010 blieb bytegleich.
+[Planungs-PR #67](https://github.com/FeReiter/drone-inventory/pull/67)
+
+### Fachverhalten und technische Lösung
+
+Soft Delete setzt `IsDeleted` auf der Drone oder StudentGroup. Id, Name,
+historische Loans und LoanItems bleiben gespeichert. Normale Listen und die
+Ausleihwahl blenden die Markierungen aus. Neue Loans weisen eine als gelöscht
+markierte Zuordnung mit HTTP 404 zurück. Die DELETE-Endpunkte liefern HTTP 204
+auch bei Wiederholung. Eine unbekannte Id liefert HTTP 404. Eine aktive Loan
+für den Datensatz führt zu HTTP 409. Fehler verwenden deutsches Problem-JSON.
+
+SQLite serialisiert die Schreibtransaktionen für DELETE und POST /api/loans.
+Damit kann zwischen der jeweiligen Prüfung und der Speicherung keine
+konkurrierende Änderung an der Ausleihbarkeit durchrutschen. Wenn die Löschung
+gewinnt, liefert die Loan-Anfrage HTTP 404. Wenn die Loan gewinnt, liefert die
+Löschung HTTP 409. Die additive Migration setzt die Löschmarkierung für
+bestehende Datensätze auf false. Die Historienabfrage liest die unverändert
+gespeicherten Referenzen einschließlich ihrer Namen.
+
+### Nachweisketten und Review
+
+| Scope | OpenSpec-Task | Issue, Branch und Pull Request | Code und ausgeführte Nachweise |
+| --- | --- | --- | --- |
+| REQ-011 und REQ-012, API und Persistenz | 1.1 | [#64](https://github.com/FeReiter/drone-inventory/issues/64), `feat/64-soft-delete-backend`, [PR #68](https://github.com/FeReiter/drone-inventory/pull/68) | [DroneEndpoints](../backend/DroneInventory.Api/Endpoints/DroneEndpoints.cs), [StudentGroupEndpoints](../backend/DroneInventory.Api/Endpoints/StudentGroupEndpoints.cs), [LoanEndpointsTests](../backend/DroneInventory.Api.Tests/LoanEndpointsTests.cs), [Migrationstest](../backend/DroneInventory.Api.Tests/InitialSchemaTests.cs) |
+| Beide Requirements, deutsche Bedienung | 2.1 | [#65](https://github.com/FeReiter/drone-inventory/issues/65), `feat/65-soft-delete-frontend`, [PR #69](https://github.com/FeReiter/drone-inventory/pull/69) | [Bestätigungsdialog](../frontend/drone-inventory-ui/src/app/inventory-delete.ts), [Schülergruppenliste](../frontend/drone-inventory-ui/src/app/student-group-list.ts), [Angular-Integrationstests](../frontend/drone-inventory-ui/src/app/inventory-delete.spec.ts) |
+| Beide Requirements und Regression für REQ-001 bis REQ-010 | 3.1 | [#66](https://github.com/FeReiter/drone-inventory/issues/66), `feat/66-soft-delete-browser`, [PR #70](https://github.com/FeReiter/drone-inventory/pull/70) | [Firefox-Gesamttest](../scripts/browser-e2e.mjs) |
+
+Die drei Issues wurden einzeln auf In Progress gestellt, in eigenen Branches
+umgesetzt, auf Review gesetzt, nach erfolgreichen Prüfungen gemergt und auf
+Done gestellt. Jede Implementierungs-PR erhielt ein separates automatisiertes
+Agenten-Code-Review. Beim Backend wurde die Vorbereitung eines Tests für das
+historische Schema auf SQL umgestellt. Die ursprünglichen Index-Assertions
+blieben erhalten. Beim Frontend prüfte das Review unter anderem Fokus,
+Bestätigung und die Listenaktualisierung. Beim Browser-Test führten die
+Review-Befunde zu einem Vergleich unabhängig von der Historienreihenfolge
+und zur expliziten Prüfung der Leerzustände. Die PRs dokumentieren die
+Review-Ergebnisse. Es fanden keine menschlichen Code-Reviews für den Change statt.
+
+### Abschlussprüfung und Archivierung
+
+Beide Builds und sämtliche Backend- und Angular-Tests bestanden. Der Stand
+umfasst 99 Backend-Tests und 48 Frontend-Tests in acht Testdateien. npm Audit
+meldete null Schwachstellen. Die Tests migrierten sowohl eine leere
+SQLite-Datei als auch eine alte Datei mit vorhandenen aktiven und
+zurückgegebenen Loans. Der Firefox-Gesamttest auf Port 4200 schloss sämtliche
+bisherigen Abläufe ein und prüfte beide Bestätigungsdialoge, Abbruch,
+HTTP 409 und HTTP 204, Listen und Ausleihoptionen. Nach dem dritten
+Backend-Neustart blieben beide Datensätze ausgeblendet und beide historischen
+Loans mit Namen, Daten und Mengen sichtbar.
+
+OpenSpec archivierte den Change regulär über die
+[Archivierungs-PR #71](https://github.com/FeReiter/drone-inventory/pull/71).
+Die [vier Hauptspezifikationen](../openspec/specs/) wurden mit den Deltas
+synchronisiert und strikt validiert. Die [Planungsartefakte und Tasks](../openspec/changes/archive/2026-12-01-soft-delete-drones-and-student-groups/)
+liegen im zweiten Archiv. Der ursprüngliche Change blieb unverändert. Im
+Repository gibt es 12 nummerierte Requirements, 31 abgeschlossene Tasks
+und 31 geschlossene Issues auf Done. Einschließlich der beiden
+Abschluss-PRs dieser Erweiterung umfasst die GitHub-Historie 41 gemergte
+Pull Requests. Der private Project-Zugriff ist für die Schulabgabe separat
+zu klären.
