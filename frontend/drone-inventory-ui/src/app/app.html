@@ -14,7 +14,7 @@
 <main class="page-width">
   <div class="inventory">
     <section class="panel" id="drohnen" aria-label="Drohnenübersicht">
-      <app-drone-list #droneList />
+      <app-drone-list #droneList (deleted)="loanForm.reload()" />
     </section>
     <section class="panel" aria-label="Drohne anlegen">
       <app-drone-form (created)="droneList.reload(); loanForm.reload()" />
@@ -24,8 +24,9 @@
     <section class="panel" id="ausleihe" aria-label="Drohne ausleihen">
       <app-loan-form #loanForm (created)="droneList.reload(); activeLoans.reload()" />
     </section>
-    <section class="panel" id="schuelergruppen" aria-label="Schülergruppe anlegen">
-      <app-student-group-form (created)="loanForm.reload()" />
+    <section class="panel" id="schuelergruppen" aria-label="Schülergruppen verwalten">
+      <app-student-group-list #studentGroupList (deleted)="loanForm.reload()" />
+      <app-student-group-form (created)="studentGroupList.reload(); loanForm.reload()" />
     </section>
   </div>
   <section class="panel" id="aktive-ausleihen" aria-label="Aktive Ausleihen">

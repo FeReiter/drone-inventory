@@ -1,8 +1,9 @@
 import { statusLabels } from './status-labels';
 import { HttpClient } from '@angular/common/http';
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, startWith, Subject, switchMap } from 'rxjs';
+import { InventoryDelete } from './inventory-delete';
 
 interface ListedDrone {
   id: number;
@@ -13,6 +14,7 @@ interface ListedDrone {
 
 @Component({
   selector: 'app-drone-list',
+  imports: [InventoryDelete],
   template: `
     <h2>Drohnen</h2>
     @if (error()) {
@@ -23,18 +25,29 @@ interface ListedDrone {
     } @else {
       <div class="table-scroll" tabindex="0" role="region" aria-label="Tabelle">
       <table>
-        <thead><tr><th scope="col">Name</th><th scope="col">Beschreibung</th><th scope="col">Verfügbarkeit</th></tr></thead>
+        <thead><tr><th scope="col">Name</th><th scope="col">Beschreibung</th><th scope="col">Verfügbarkeit</th><th scope="col">Aktion</th></tr></thead>
         <tbody>
           @for (drone of drones(); track drone.id) {
-            <tr><td>{{ drone.name }}</td><td>{{ drone.description || '–' }}</td><td><span class="status" [class.status-available]="drone.availability === 'Available'">{{ statusLabels[drone.availability] }}</span></td></tr>
+            <tr>
+              <td>{{ drone.name }}</td><td>{{ drone.description || '–' }}</td>
+              <td><span class="status" [class.status-available]="drone.availability === 'Available'">{{ statusLabels[drone.availability] }}</span></td>
+              <td class="delete-action">
+                <button type="button" [disabled]="deleteAction.deleting()"
+                  [attr.aria-label]="drone.name + ' (ID ' + drone.id + ') löschen'"
+                  (click)="deleteAction.open(drone.id, drone.name)">Löschen</button>
+              </td>
+            </tr>
           }
         </tbody>
       </table>
       </div>
     }
+    <app-inventory-delete #deleteAction resource="drones" label="Drohne"
+      (deleted)="reload(); deleted.emit()" />
   `,
 })
 export class DroneList implements OnInit {
+  readonly deleted = output<void>();
   protected readonly statusLabels = statusLabels;
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
