@@ -51,6 +51,12 @@ ausgegeben werden.
 - THEN bleiben nach erneutem Laden weder die neue Loan noch ihre LoanItems gespeichert und die Drone bleibt Available.
 - AND die technische Störung wird nicht als fachlicher HTTP-409-Konflikt ausgegeben.
 
+#### Scenario: Gelöschte Zuordnung ablehnen
+
+- GIVEN die ausgewählte Drone oder StudentGroup wurde gelöscht.
+- WHEN eine neue Loan mit dieser Id angefordert wird.
+- THEN liefert die API HTTP 404 mit Problem-JSON und speichert keine Loan oder LoanItems.
+
 ### Requirement: REQ-005 – Keine doppelte Loan
 
 Quelle: Seiten 6, 12–13 und 15.
@@ -74,6 +80,15 @@ Loan für eine bereits ausgeliehene Drone im Backend mit HTTP 409 und Problem-JS
 
 Das zweite Szenario prüft dieselbe Fachregel auch bei konkurrierenden Aktionen;
 es legt keinen technischen Sperrmechanismus fest.
+
+#### Scenario: Löschen und Ausleihen konkurrieren
+
+- GIVEN eine vorhandene Drone und StudentGroup ohne aktive Loan.
+- WHEN eine Löschung eines der beiden Datensätze und eine Loan mit beiden gleichzeitig angefordert werden.
+- THEN gewinnt genau eine Operation.
+- AND bei erfolgreicher Löschung liefert die Loan-Anfrage HTTP 404.
+- AND bei erfolgreicher Loan liefert die Löschung HTTP 409.
+- AND keine aktive Loan verweist auf eine gelöschte Drone oder StudentGroup.
 
 ### Requirement: REQ-006 – Zubehör ausleihen
 
@@ -241,3 +256,9 @@ und als Historie anzeigen können. Eine Rückgabe SHALL keine Löschung auslöse
 
 Die Anzeige dient der im Auftrag geforderten Nachvollziehbarkeit. Ein konkretes
 Tabellenlayout, Filter oder Sortierungen sind nicht festgelegt.
+
+#### Scenario: Historie nach Löschung und Neustart
+
+- GIVEN eine zurückgegebene Loan mit LoanItems, deren Drone und StudentGroup gelöscht wurden.
+- WHEN die Historie nach einem Neustart abgerufen wird.
+- THEN bleiben die ursprünglichen Namen, Zuordnungen, beide Daten, Status und Zubehörmengen erhalten.
