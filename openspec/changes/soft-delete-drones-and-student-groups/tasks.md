@@ -8,4 +8,4 @@
 
 ## 3. Gesamtprüfung
 
-- [ ] 3.1 Den vorhandenen Firefox-Gesamttest um beide Löschvorgänge ergänzen (REQ-011 und REQ-012; nach 2.1). Bestätigung, Abbruch, aktiven Konflikt, ausgeblendete Auswahl, fortbestehende Historie und Persistenz über echten Backend-Neustart nachweisen. Die vorhandenen Prüfungen für REQ-001 bis REQ-010 bleiben erhalten. (GitHub: #66)
+- [x] 3.1 Den vorhandenen Firefox-Gesamttest um beide Löschvorgänge ergänzen (REQ-011 und REQ-012; nach 2.1). Bestätigung, Abbruch, aktiven Konflikt, ausgeblendete Auswahl, fortbestehende Historie und Persistenz über echten Backend-Neustart nachweisen. Die vorhandenen Prüfungen für REQ-001 bis REQ-010 bleiben erhalten. (GitHub: #66)
