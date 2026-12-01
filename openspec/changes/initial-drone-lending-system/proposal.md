@@ -69,3 +69,7 @@ Rückgabedifferenzen, Auswertungen, Statistiken und Exporte sind ausgeschlossen.
 Class, Members, ResponsibleStudent und ein eigenes SSID-Feld werden nicht
 eingeführt. Description bleibt Freitext ohne automatische Ausleihsperre.
 Spätere Change-Request-Beispiele aus dem PDF gehören nicht zu diesem Change.
+
+## Nachprüfung der Angular-Startseite
+
+[GitHub #58](https://github.com/FeReiter/drone-inventory/issues/58) sichert den direkten Zugriff auf die vorhandenen Abläufe aus REQ-001 bis REQ-010 über die Startseite.

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { App } from './app';
 
 describe('App', () => {
@@ -18,10 +18,30 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render title', async () => {
+  it('renders the inventory and loads the lists from the root component', async () => {
     const fixture = TestBed.createComponent(App);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+
+    const drones = http.match('/api/drones');
+    expect(drones).toHaveLength(2);
+    drones.forEach(request => request.flush([{ id: 1, name: 'TELLO-07', availability: 'Available' }]));
+    for (const url of ['/api/student-groups', '/api/loans/active', '/api/loans/history']) {
+      http.expectOne(url).flush([]);
+    }
+
     await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, drone-inventory-ui');
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('main > h1')?.textContent).toBe('Drohnenverwaltung');
+    for (const selector of [
+      'app-drone-form', 'app-drone-list', 'app-student-group-form',
+      'app-loan-form', 'app-active-loan-list', 'app-loan-history',
+    ]) {
+      expect(root.querySelector(selector)).not.toBeNull();
+    }
+    expect(root.querySelector('app-drone-list tbody')?.textContent).toContain('TELLO-07');
+    expect(root.textContent).not.toContain('Hello, drone-inventory-ui');
+    expect(root.querySelector('a[href*="angular.dev"]')).toBeNull();
+    http.verify();
   });
 });

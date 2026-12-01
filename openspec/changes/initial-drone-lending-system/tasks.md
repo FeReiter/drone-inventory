@@ -58,6 +58,10 @@ der betroffenen Funktionstasks, keine erst am Projektende nachgeholten Prüfunge
 - [x] 6.1 Browser-/API-Gesamtablauf gegen temporäres SQLite prüfen (REQ-001 bis REQ-010; nach sämtlichen Tasks der Gruppen 1–5 einschließlich 3.3, 3.6 und 5.6). Prüfung: TELLO-07 und Group 3 anlegen, 4 Battery/8 Propeller ausleihen, zweiten Versuch ablehnen, aktive Liste prüfen, zurückgeben und nach erneutem Laden Historie sowie Verfügbarkeit prüfen; Ergebnis dokumentieren. (GitHub: #29)
 - [x] 6.2 Szenarien- und Testzuordnung abschließend prüfen (REQ-001 bis REQ-010; nach 6.1). Prüfung: jedes Spec-Szenario hat einen tatsächlich ausgeführten Test mit Ergebnis; Backend-/Frontend-Builds und Tests, OpenSpec-Validierung sowie git diff --check ausführen und konkrete Ergebnisse samt verbleibenden Grenzen dokumentieren. (GitHub: #30)
 
+## 7. Startseite und Präsentation
+
+- [x] 7.1 Angular-Startseite korrigieren und den direkten Einstieg absichern (GitHub: #58; REQ-001 bis REQ-010).
+
 ## Traceability
 
 | Requirement | Spec | Tasks |

@@ -1475,3 +1475,21 @@ Umgebung die lokale Anwendung nicht. Der Browser-Nachweis stammt von Firefox.
 
 Beide Builds erfolgreich. 90 Backend- und 37 Angular-Tests sowie der Firefox-Gesamttest bestanden. npm Audit meldete 0 Befunde. Strikte OpenSpec-Validierung,
 Git-Diff-Prüfungen und separates Review erfolgreich.
+
+## Nachprüfung der Angular-Startseite
+
+Auf `main` und GitHub stand vor der Korrektur `9614da0`. Das gebootstrappte
+Root-Template enthielt die Angular-Willkommensseite einschließlich ihrer
+bildschirmfüllenden Gestaltung. Alle sechs Fachkomponenten standen darunter.
+Das leere Routing war unbeteiligt. Der Root-Test erwartete den Platzhalter.
+Der Browser-Test suchte das Formular im DOM und prüfte weder seine Position
+im ersten Bildschirm noch die Abwesenheit des Angular-Beispiels.
+Die 26 abgeschlossenen Tasks und grünen Tests deckten diese Lücke daher nicht ab.
+
+[#58](https://github.com/FeReiter/drone-inventory/issues/58) entfernt das
+Beispieltemplate und sichert den Root-Einstieg mit echten Angular-Komponenten
+und simulierten HTTP-Antworten ab. Firefox prüft Überschrift, Formularposition
+und vollständigen Ausleihablauf auf localhost:4200 gegen eine temporäre
+SQLite-Datei mit Backend-Neustart (Port 5251, da 5250 bereits belegt war).
+Angular-Build und 37 Tests, .NET-Build und 90 Tests, Firefox-Gesamttest sowie
+strikte OpenSpec-Validierung waren erfolgreich.
