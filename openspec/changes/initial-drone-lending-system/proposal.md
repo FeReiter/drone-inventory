@@ -73,3 +73,6 @@ Spätere Change-Request-Beispiele aus dem PDF gehören nicht zu diesem Change.
 ## Nachprüfung der Angular-Startseite
 
 [GitHub #58](https://github.com/FeReiter/drone-inventory/issues/58) sichert den direkten Zugriff auf die vorhandenen Abläufe aus REQ-001 bis REQ-010 über die Startseite.
+
+[GitHub #59](https://github.com/FeReiter/drone-inventory/issues/59) finalisiert
+die deutschsprachige Bedienung und prüft REQ-001 bis REQ-010 im Browser.

@@ -126,9 +126,15 @@ async function connectBrowser(url) {
     const { context } = await send('browsingContext.create', { type: 'tab' });
     const loanStatuses = [];
     statusByContext.set(context, loanStatuses);
+    await send('browsingContext.setViewport', { context, viewport: { width: 1440, height: 960 } });
     await send('browsingContext.navigate', { context, url: uiUrl, wait: 'interactive' });
     return {
       loanStatuses,
+      async screenshot(name, width, height) {
+        await send('browsingContext.setViewport', { context, viewport: { width, height } });
+        const { data } = await send('browsingContext.captureScreenshot', { context, origin: 'document' });
+        await writeFile(join(work, name), Buffer.from(data, 'base64'));
+      },
       async run(fn, ...args) {
         const result = await send('script.evaluate', {
           expression: `JSON.stringify((${fn})(...${JSON.stringify(args)}) ?? null)`,
@@ -189,10 +195,13 @@ try {
   passed('Migration auf neuer SQLite-Datei');
   let api = await startBackend();
 
-  const proxyConfig = join(work, 'proxy.json');
-  await writeFile(proxyConfig, JSON.stringify({ '/api/**': { target: apiUrl } }));
-  await start(process.execPath, ['node_modules/@angular/cli/bin/ng.js', 'serve', '--port', uiPort,
-    '--proxy-config', proxyConfig], frontend, 'angular');
+  const angularArgs = ['node_modules/@angular/cli/bin/ng.js', 'serve', '--port', uiPort];
+  if (process.env.BROWSER_API_PORT) {
+    const proxyConfig = join(work, 'proxy.json');
+    await writeFile(proxyConfig, JSON.stringify({ '/api/**': { target: apiUrl } }));
+    angularArgs.push('--proxy-config', proxyConfig);
+  }
+  await start(process.execPath, angularArgs, frontend, 'angular');
   await until('Angular und REST-Proxy bereit', async () => (await fetchLocal(`${uiUrl}/api/drones`)).ok);
   const profile = join(work, 'firefox');
   await mkdir(profile);
@@ -208,13 +217,14 @@ try {
   try {
     await until('Drohnenverwaltung im sichtbaren Bereich', () => main.run(() => {
       const field = document.querySelector('#drone-name');
-      return document.querySelector('main > h1')?.textContent === 'Drohnenverwaltung' &&
+      return document.documentElement.lang === 'de-AT' && document.title === 'Drohnenverwaltung' &&
+        document.querySelector('h1')?.textContent === 'Drohnenverwaltung' &&
         field && field.getBoundingClientRect().top < innerHeight &&
         !document.querySelector('a[href*="angular.dev"]');
     }));
     passed('Drohnenverwaltung öffnet direkt im Browser');
   } catch (error) {
-    console.error(await main.run(() => ({ url: location.href, title: document.title, body: document.body?.innerText })));
+    console.error(await main.run(() => ({ url: location.href, title: document.title, lang: document.documentElement.lang, heading: document.querySelector('h1')?.textContent, height: innerHeight, fieldTop: document.querySelector('#drone-name')?.getBoundingClientRect().top })));
     throw error;
   }
   await main.run(fill, '#drone-name', 'TELLO-07');
@@ -222,13 +232,13 @@ try {
   await main.run(click, 'app-drone-form button[type=submit]');
   await until('Drone angelegt und verfügbar', async () =>
     (await main.run(cells, 'app-drone-list tbody td')).join('|') ===
-    'TELLO-07|SSID: TELLO-9FA21B, rechter Propellerschutz beschädigt|Available');
-  passed('Drone mit Freitext angelegt und als Available angezeigt');
+    'TELLO-07|SSID: TELLO-9FA21B, rechter Propellerschutz beschädigt|Verfügbar');
+  passed('Drone mit Freitext angelegt und als Verfügbar angezeigt');
 
-  await main.run(fill, '#student-group-name', 'Group 3');
+  await main.run(fill, '#student-group-name', 'Gruppe 3');
   await main.run(click, 'app-student-group-form button[type=submit]');
   await until('StudentGroup bestätigt', async () =>
-    (await main.run(text, 'app-student-group-form [role=status]')).includes('Group 3'));
+    (await main.run(text, 'app-student-group-form [role=status]')).includes('Gruppe 3'));
   passed('StudentGroup in Angular angelegt');
 
   const stale = await openTab();
@@ -239,17 +249,17 @@ try {
   await main.run(fill, '#loan-battery', '4');
   await main.run(fill, '#loan-propeller', '8');
   await main.run(click, 'app-loan-form button[type=submit]');
-  await until('Loaned und aktive Liste', async () => {
+  await until('Ausgeliehen und aktive Liste', async () => {
     const active = await main.run(cells, 'app-active-loan-list tbody td');
-    return active.length === 6 && (await main.run(cells, 'app-drone-list tbody td'))[2] === 'Loaned' &&
+    return active.length === 6 && (await main.run(cells, 'app-drone-list tbody td'))[2] === 'Ausgeliehen' &&
       await main.run(() => document.querySelector('#loan-drone option:nth-child(2)')?.disabled);
   });
   const active = await main.run(cells, 'app-active-loan-list tbody td');
-  assert.deepEqual([active[0], active[1], active[3], active[4]], ['TELLO-07', 'Group 3', '4', '8']);
-  assert.match(active[2], /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual([active[0], active[1], active[3], active[4]], ['TELLO-07', 'Gruppe 3', '4', '8']);
+  assert.match(active[2], /^\d{2}\.\d{2}\.\d{4}$/);
   assert.deepEqual(main.loanStatuses, [201]);
   assert.equal(await main.run(() => document.querySelector('#loan-drone option:nth-child(2)').disabled), true);
-  passed('Loan mit 4 Battery und 8 Propeller, aktive Liste und Loaned');
+  passed('Loan mit 4 Battery und 8 Propeller, aktive Liste und Ausgeliehen');
 
   await stale.run(click, 'app-loan-form button[type=submit]');
   await until('Zweitversuch mit HTTP 409', async () =>
@@ -259,39 +269,58 @@ try {
   passed('Veraltete Auswahl im zweiten Tab erhält HTTP 409');
 
   await main.run(click, 'app-active-loan-list tbody button');
-  await until('Rückgabe, Available und Historie', async () =>
-    (await main.run(cells, 'app-drone-list tbody td'))[2] === 'Available' &&
+  await until('Rückgabe, Verfügbar und Historie', async () =>
+    (await main.run(cells, 'app-drone-list tbody td'))[2] === 'Verfügbar' &&
     (await main.run(cells, 'app-active-loan-list tbody td')).length === 0 &&
     (await main.run(cells, 'app-loan-history tbody td')).length === 7);
   const history = await main.run(cells, 'app-loan-history tbody td');
-  assert.deepEqual(history.slice(0, 4), ['TELLO-07', 'Group 3', 'Returned', active[2]]);
-  assert.match(history[4], /^\d{4}-\d{2}-\d{2}$/);
-  assert.ok(history[4] >= active[2]);
+  assert.deepEqual(history.slice(0, 4), ['TELLO-07', 'Gruppe 3', 'Zurückgegeben', active[2]]);
+  assert.match(history[4], /^\d{2}\.\d{2}\.\d{4}$/);
+  const toIso = (date) => date.split('.').reverse().join('-');
+  assert.ok(toIso(history[4]) >= toIso(active[2]));
   assert.deepEqual(history.slice(5), ['4', '8']);
   passed('Rückgabe gibt Drone frei und erhält alle Daten in der Historie');
 
+  await main.screenshot('01-drohnenverwaltung.png', 1440, 960);
   await stop(api);
   api = await startBackend();
   const restarted = await openTab();
   await readyToLoan(restarted);
   await until('Historie nach Backend-Neustart und Seitenaufruf', async () =>
     (await restarted.run(cells, 'app-loan-history tbody td')).length === 7 &&
-    (await restarted.run(cells, 'app-drone-list tbody td'))[2] === 'Available' &&
-    (await restarted.run(text, 'app-active-loan-list')).includes('keine aktiven Loans vorhanden'));
+    (await restarted.run(cells, 'app-drone-list tbody td'))[2] === 'Verfügbar' &&
+    (await restarted.run(text, 'app-active-loan-list')).includes('keine aktiven Ausleihen vorhanden'));
   assert.deepEqual(await restarted.run(cells, 'app-loan-history tbody td'), history);
-  assert.equal((await restarted.run(cells, 'app-drone-list tbody td'))[2], 'Available');
+  assert.equal((await restarted.run(cells, 'app-drone-list tbody td'))[2], 'Verfügbar');
   assert.deepEqual(await restarted.run(cells, 'app-active-loan-list tbody td'), []);
-  passed('Historie und Available nach Backend-Neustart aus derselben SQLite-Datei');
+  passed('Historie und Verfügbar nach Backend-Neustart aus derselben SQLite-Datei');
 
   await restarted.run(select);
   await restarted.run(click, 'app-loan-form button[type=submit]');
-  await until('Erneute Loan mit Available→Loaned', async () =>
-    (await restarted.run(cells, 'app-drone-list tbody td'))[2] === 'Loaned' &&
+  await until('Erneute Loan mit Verfügbar→Ausgeliehen', async () =>
+    (await restarted.run(cells, 'app-drone-list tbody td'))[2] === 'Ausgeliehen' &&
     (await restarted.run(cells, 'app-active-loan-list tbody td')).length === 6);
   assert.deepEqual(restarted.loanStatuses, [201]);
   assert.deepEqual((await restarted.run(cells, 'app-active-loan-list tbody td')).slice(3, 5), ['0', '0']);
   assert.deepEqual(await restarted.run(cells, 'app-loan-history tbody td'), history);
-  passed('Dieselbe Drone erneut ausgeliehen, Historie unverändert');
+  passed('Dieselbe Drohne erneut ausgeliehen, Historie unverändert');
+
+  await restarted.screenshot('02-aktive-ausleihe.png', 1440, 960);
+  await restarted.screenshot('03-mobil.png', 390, 844);
+  assert.equal(await restarted.run(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await stop(api);
+  await startBackend();
+  const persisted = await openTab();
+  await until('Erneute Ausleihe nach zweitem Backend-Neustart', async () =>
+    (await persisted.run(cells, 'app-drone-list tbody td'))[2] === 'Ausgeliehen' &&
+    (await persisted.run(cells, 'app-active-loan-list tbody td')).length === 6 &&
+    (await persisted.run(cells, 'app-loan-history tbody td')).join('|') === history.join('|'));
+  passed('Aktive Ausleihe und Historie nach zweitem Backend-Neustart erhalten');
+
+  const openApi = await (await fetchLocal(`${apiUrl}/openapi/v1.json`)).json();
+  assert.equal(openApi.info.title, 'Drohnenverwaltung');
+  assert.equal(openApi.paths['/api/loans'].post.summary, 'Drohne ausleihen');
+  passed('Deutsche OpenAPI-Beschreibungen');
 } finally {
   browserSockets.forEach((socket) => socket.close());
   await Promise.all(children.map(stop));

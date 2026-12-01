@@ -17,7 +17,7 @@ public static class LoanItemValidation
 
         if (loanItems.ValueKind != JsonValueKind.Array)
         {
-            errors["loanItems"] = ["LoanItems müssen als Liste angegeben werden."];
+            errors["loanItems"] = ["Zubehörpositionen müssen als Liste angegeben werden."];
             return (items, errors);
         }
 
@@ -28,7 +28,7 @@ public static class LoanItemValidation
             var field = $"loanItems[{index++}]";
             if (item.ValueKind != JsonValueKind.Object)
             {
-                errors[field] = ["Eine LoanItem muss ein Objekt sein."];
+                errors[field] = ["Eine Zubehörposition muss als Objekt angegeben werden."];
                 continue;
             }
 
@@ -37,18 +37,18 @@ public static class LoanItemValidation
                 : null;
             if (type is null)
             {
-                errors[$"{field}.type"] = ["Der Type muss Battery oder Propeller sein."];
+                errors[$"{field}.type"] = ["Als Zubehör sind Akkus und Propeller zulässig."];
             }
             else if (!types.Add(type.Value))
             {
-                errors[$"{field}.type"] = ["Jeder Type darf höchstens einmal vorkommen."];
+                errors[$"{field}.type"] = ["Jede Zubehörart darf höchstens einmal vorkommen."];
             }
 
             if (!item.TryGetProperty("quantity", out var quantityValue) ||
                 quantityValue.ValueKind != JsonValueKind.Number ||
                 !quantityValue.TryGetInt32(out var quantity) || quantity < 0)
             {
-                errors[$"{field}.quantity"] = ["Die Quantity muss eine nichtnegative ganze Zahl sein."];
+                errors[$"{field}.quantity"] = ["Die Menge muss eine nichtnegative ganze Zahl sein."];
             }
             else if (type is not null && quantity > 0)
             {

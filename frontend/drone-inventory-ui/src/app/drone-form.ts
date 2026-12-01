@@ -7,13 +7,13 @@ import { finalize } from 'rxjs';
   selector: 'app-drone-form',
   imports: [ReactiveFormsModule],
   template: `
-    <h2>Drone anlegen</h2>
+    <h2>Drohne anlegen</h2>
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <p><label for="drone-name">Name</label><br>
+      <p><label for="drone-name">Name</label>
         <input id="drone-name" formControlName="name" required aria-describedby="drone-name-error">
       </p>
       <p id="drone-name-error" role="alert">{{ nameError() }}</p>
-      <p><label for="drone-description">Beschreibung</label><br>
+      <p><label for="drone-description">Beschreibung</label>
         <textarea id="drone-description" formControlName="description"></textarea>
       </p>
       <button type="submit" [disabled]="saving()">Anlegen</button>
@@ -53,7 +53,7 @@ export class DroneForm {
       .subscribe({
         next: (drone) => {
           this.form.reset();
-          this.success.set(`Drone „${drone.name}“ wurde angelegt.`);
+          this.success.set(`Drohne „${drone.name}“ wurde angelegt.`);
           this.created.emit();
         },
         error: (response: HttpErrorResponse) => {
@@ -61,7 +61,7 @@ export class DroneForm {
           if (Array.isArray(fields) && fields.length) {
             this.nameError.set(fields.join(' '));
           } else {
-            this.error.set('Die Drone konnte nicht angelegt werden.');
+            this.error.set('Die Drohne konnte nicht angelegt werden.');
           }
         },
       });

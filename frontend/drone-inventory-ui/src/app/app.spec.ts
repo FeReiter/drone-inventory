@@ -32,7 +32,7 @@ describe('App', () => {
 
     await fixture.whenStable();
     const root: HTMLElement = fixture.nativeElement;
-    expect(root.querySelector('main > h1')?.textContent).toBe('Drohnenverwaltung');
+    expect(root.querySelector('header h1')?.textContent).toBe('Drohnenverwaltung');
     for (const selector of [
       'app-drone-form', 'app-drone-list', 'app-student-group-form',
       'app-loan-form', 'app-active-loan-list', 'app-loan-history',

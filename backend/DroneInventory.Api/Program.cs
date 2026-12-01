@@ -8,7 +8,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
+{
+    document.Info.Title = "Drohnenverwaltung";
+    document.Info.Description = "REST-API für Drohnen, Schülergruppen, Ausleihen und Rückgaben.";
+    return Task.CompletedTask;
+}));
 builder.Services.AddApiProblemDetails();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ViennaCalendar>();

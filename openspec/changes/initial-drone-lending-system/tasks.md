@@ -61,6 +61,7 @@ der betroffenen Funktionstasks, keine erst am Projektende nachgeholten Prüfunge
 ## 7. Startseite und Präsentation
 
 - [x] 7.1 Angular-Startseite korrigieren und den direkten Einstieg absichern (GitHub: #58; REQ-001 bis REQ-010).
+- [x] 7.2 Deutsche Oberfläche, österreichische Datumsanzeigen und OpenAPI-Texte mit Browser-Gesamttest prüfen (GitHub: #59; REQ-001 bis REQ-010).
 
 ## Traceability
 

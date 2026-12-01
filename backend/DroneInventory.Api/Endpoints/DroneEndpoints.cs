@@ -8,8 +8,10 @@ public static class DroneEndpoints
 {
     public static void MapDroneEndpoints(this WebApplication app)
     {
-        app.MapPost("/api/drones", CreateAsync);
-        app.MapGet("/api/drones", ListAsync);
+        app.MapPost("/api/drones", CreateAsync)
+            .WithSummary("Drohne anlegen");
+        app.MapGet("/api/drones", ListAsync)
+            .WithSummary("Drohnen mit Verfügbarkeit auflisten");
     }
 
     private static async Task<Results<Created<CreatedDrone>, ValidationProblem>> CreateAsync(
