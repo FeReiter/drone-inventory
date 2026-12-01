@@ -1,6 +1,6 @@
 ## 1. Backend
 
-- [ ] 1.1 Soft Delete für Drone und StudentGroup samt API, SQLite-Migration und transaktionssicherer Loan-Erstellung umsetzen (REQ-011, REQ-012; berührt REQ-004, REQ-005 und REQ-010). API- und SQLite-Tests prüfen 204, Wiederholung, 404, 409, Listen, neue Loans, beide Konkurrenzreihenfolgen, Migration eines bestehenden Datenbestands und Historie. (GitHub: #64)
+- [x] 1.1 Soft Delete für Drone und StudentGroup samt API, SQLite-Migration und transaktionssicherer Loan-Erstellung umsetzen (REQ-011, REQ-012; berührt REQ-004, REQ-005 und REQ-010). API- und SQLite-Tests prüfen 204, Wiederholung, 404, 409, Listen, neue Loans, beide Konkurrenzreihenfolgen, Migration eines bestehenden Datenbestands und Historie. (GitHub: #64)
 
 ## 2. Frontend
 

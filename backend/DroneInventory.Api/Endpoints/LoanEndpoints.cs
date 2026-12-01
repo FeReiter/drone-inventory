@@ -44,16 +44,16 @@ public static class LoanEndpoints
         var droneId = request.DroneId!.Value;
         var studentGroupId = request.StudentGroupId!.Value;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        if (!await db.Drones.AnyAsync(drone => drone.Id == droneId, cancellationToken))
+        if (!await db.Drones.AnyAsync(drone => drone.Id == droneId && !drone.IsDeleted, cancellationToken))
         {
             return TypedResults.Problem(statusCode: 404, title: "Drohne nicht gefunden",
-                detail: "Die angegebene Drohne existiert nicht.");
+                detail: "Die angegebene Drohne existiert nicht oder wurde gelöscht.");
         }
 
-        if (!await db.StudentGroups.AnyAsync(group => group.Id == studentGroupId, cancellationToken))
+        if (!await db.StudentGroups.AnyAsync(group => group.Id == studentGroupId && !group.IsDeleted, cancellationToken))
         {
             return TypedResults.Problem(statusCode: 404, title: "Schülergruppe nicht gefunden",
-                detail: "Die angegebene Schülergruppe existiert nicht.");
+                detail: "Die angegebene Schülergruppe existiert nicht oder wurde gelöscht.");
         }
 
         if (await db.Loans.AnyAsync(loan => loan.DroneId == droneId && loan.Status == LoanStatus.Active,

@@ -24,6 +24,43 @@ public sealed class InitialSchemaTests : IDisposable
     }
 
     [Fact]
+    public async Task SoftDeleteMigrationPreservesExistingRowsAndDefaultsToVisible()
+    {
+        await using (var context = OpenContext())
+        {
+            await context.Database.GetService<IMigrator>().MigrateAsync("20261118085635_UniqueActiveLoanPerDrone");
+            await context.Database.ExecuteSqlRawAsync("""
+                INSERT INTO Drones (Id, Name, Description) VALUES (10, 'TELLO-07', 'Beschreibung');
+                INSERT INTO StudentGroups (Id, Name) VALUES (20, 'Group 3');
+                INSERT INTO Loans (Id, DroneId, StudentGroupId, LoanDate, ReturnDate, Status)
+                    VALUES (30, 10, 20, '2026-08-19', '2026-08-20', 'Returned'),
+                           (31, 10, 20, '2026-08-21', NULL, 'Active');
+                INSERT INTO LoanItems (Id, LoanId, Type, Quantity)
+                    VALUES (40, 30, 'Battery', 4), (41, 31, 'Propeller', 8);
+                """);
+            await context.Database.MigrateAsync();
+        }
+
+        await using var upgraded = OpenContext();
+        Assert.False(upgraded.Database.HasPendingModelChanges());
+        var drone = await upgraded.Drones.SingleAsync();
+        var group = await upgraded.StudentGroups.SingleAsync();
+        Assert.Equal((10, "TELLO-07", "Beschreibung", false), (drone.Id, drone.Name, drone.Description, drone.IsDeleted));
+        Assert.Equal((20, "Group 3", false), (group.Id, group.Name, group.IsDeleted));
+        var loans = await upgraded.Loans.OrderBy(loan => loan.Id).ToArrayAsync();
+        Assert.Equal(2, loans.Length);
+        Assert.All(loans, loan => Assert.Equal((10, 20), (loan.DroneId, loan.StudentGroupId)));
+        Assert.Equal((30, LoanStatus.Returned, new DateOnly(2026, 8, 19), new DateOnly(2026, 8, 20)),
+            (loans[0].Id, loans[0].Status, loans[0].LoanDate, loans[0].ReturnDate));
+        Assert.Equal((31, LoanStatus.Active, new DateOnly(2026, 8, 21), (DateOnly?)null),
+            (loans[1].Id, loans[1].Status, loans[1].LoanDate, loans[1].ReturnDate));
+        var items = await upgraded.LoanItems.OrderBy(item => item.Id).ToArrayAsync();
+        Assert.Collection(items,
+            item => Assert.Equal((40, 30, LoanItemType.Battery, 4), (item.Id, item.LoanId, item.Type, item.Quantity)),
+            item => Assert.Equal((41, 31, LoanItemType.Propeller, 8), (item.Id, item.LoanId, item.Type, item.Quantity)));
+    }
+
+    [Fact]
     public async Task MigrationPreservesLoansAndItemsAfterReopeningDatabase()
     {
         var loanDate = new DateOnly(2026, 8, 19);
@@ -93,43 +130,46 @@ public sealed class InitialSchemaTests : IDisposable
         var migrator = context.GetService<IMigrator>();
         await migrator.MigrateAsync("20261118083000_InitialSchema");
 
-        var firstDrone = new Drone { Name = "TELLO-07" };
-        var secondDrone = new Drone { Name = "TELLO-02" };
-        var firstGroup = new StudentGroup { Name = "Group 3" };
-        var secondGroup = new StudentGroup { Name = "Group 1" };
-        context.AddRange(firstDrone, secondDrone, firstGroup, secondGroup);
-        await context.SaveChangesAsync();
+        const int firstDroneId = 1;
+        const int secondDroneId = 2;
+        const int firstGroupId = 1;
+        const int secondGroupId = 2;
+        // Seed the historical schema before IsDeleted was introduced.
+        await context.Database.ExecuteSqlRawAsync("""
+            INSERT INTO Drones (Id, Name) VALUES (1, 'TELLO-07'), (2, 'TELLO-02');
+            INSERT INTO StudentGroups (Id, Name) VALUES (1, 'Group 3'), (2, 'Group 1');
+            """);
 
         var loanDate = new DateOnly(2026, 8, 19);
         var firstActive = new Loan
         {
-            DroneId = firstDrone.Id, StudentGroupId = firstGroup.Id,
+            DroneId = firstDroneId, StudentGroupId = firstGroupId,
             LoanDate = loanDate, Status = LoanStatus.Active
         };
         context.Loans.AddRange(firstActive, new Loan
         {
-            DroneId = firstDrone.Id, StudentGroupId = firstGroup.Id,
+            DroneId = firstDroneId, StudentGroupId = firstGroupId,
             LoanDate = loanDate.AddDays(-2), ReturnDate = loanDate.AddDays(-1),
             Status = LoanStatus.Returned
         });
         await context.SaveChangesAsync();
 
-        await context.Database.MigrateAsync();
+        await migrator.MigrateAsync("20261118085635_UniqueActiveLoanPerDrone");
         context.Loans.AddRange(new Loan
         {
-            DroneId = firstDrone.Id, StudentGroupId = secondGroup.Id,
+            DroneId = firstDroneId, StudentGroupId = secondGroupId,
             LoanDate = loanDate.AddDays(-2), ReturnDate = loanDate.AddDays(-1),
             Status = LoanStatus.Returned
         }, new Loan
         {
-            DroneId = secondDrone.Id, StudentGroupId = firstGroup.Id,
+            DroneId = secondDroneId, StudentGroupId = firstGroupId,
             LoanDate = loanDate, Status = LoanStatus.Active
         });
         await context.SaveChangesAsync();
 
         context.Loans.Add(new Loan
         {
-            DroneId = firstDrone.Id, StudentGroupId = secondGroup.Id,
+            DroneId = firstDroneId, StudentGroupId = secondGroupId,
             LoanDate = loanDate, Status = LoanStatus.Active
         });
         var error = await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
@@ -137,10 +177,10 @@ public sealed class InitialSchemaTests : IDisposable
         Assert.Equal(2067, sqliteError.SqliteExtendedErrorCode); // SQLITE_CONSTRAINT_UNIQUE
 
         await using var reopened = OpenContext();
-        var firstDroneLoans = await reopened.Loans.Where(loan => loan.DroneId == firstDrone.Id).ToListAsync();
+        var firstDroneLoans = await reopened.Loans.Where(loan => loan.DroneId == firstDroneId).ToListAsync();
         Assert.Equal(2, firstDroneLoans.Count(loan => loan.Status == LoanStatus.Returned));
         Assert.Equal(firstActive.Id, Assert.Single(firstDroneLoans, loan => loan.Status == LoanStatus.Active).Id);
-        Assert.Equal(LoanStatus.Active, (await reopened.Loans.SingleAsync(loan => loan.DroneId == secondDrone.Id)).Status);
+        Assert.Equal(LoanStatus.Active, (await reopened.Loans.SingleAsync(loan => loan.DroneId == secondDroneId)).Status);
     }
 
     // Raw SQL exercises SQLite's constraints independently of EF's C# property types.
