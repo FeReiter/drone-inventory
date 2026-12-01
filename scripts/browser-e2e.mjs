@@ -231,7 +231,7 @@ try {
   await main.run(fill, '#drone-description', 'SSID: TELLO-9FA21B, rechter Propellerschutz beschädigt');
   await main.run(click, 'app-drone-form button[type=submit]');
   await until('Drone angelegt und verfügbar', async () =>
-    (await main.run(cells, 'app-drone-list tbody td')).join('|') ===
+    (await main.run(cells, 'app-drone-list tbody td:not(.delete-action)')).join('|') ===
     'TELLO-07|SSID: TELLO-9FA21B, rechter Propellerschutz beschädigt|Verfügbar');
   passed('Drone mit Freitext angelegt und als Verfügbar angezeigt');
 
@@ -251,7 +251,7 @@ try {
   await main.run(click, 'app-loan-form button[type=submit]');
   await until('Ausgeliehen und aktive Liste', async () => {
     const active = await main.run(cells, 'app-active-loan-list tbody td');
-    return active.length === 6 && (await main.run(cells, 'app-drone-list tbody td'))[2] === 'Ausgeliehen' &&
+    return active.length === 6 && (await main.run(cells, 'app-drone-list tbody td:not(.delete-action)'))[2] === 'Ausgeliehen' &&
       await main.run(() => document.querySelector('#loan-drone option:nth-child(2)')?.disabled);
   });
   const active = await main.run(cells, 'app-active-loan-list tbody td');
@@ -270,7 +270,7 @@ try {
 
   await main.run(click, 'app-active-loan-list tbody button');
   await until('Rückgabe, Verfügbar und Historie', async () =>
-    (await main.run(cells, 'app-drone-list tbody td'))[2] === 'Verfügbar' &&
+    (await main.run(cells, 'app-drone-list tbody td:not(.delete-action)'))[2] === 'Verfügbar' &&
     (await main.run(cells, 'app-active-loan-list tbody td')).length === 0 &&
     (await main.run(cells, 'app-loan-history tbody td')).length === 7);
   const history = await main.run(cells, 'app-loan-history tbody td');
@@ -288,17 +288,17 @@ try {
   await readyToLoan(restarted);
   await until('Historie nach Backend-Neustart und Seitenaufruf', async () =>
     (await restarted.run(cells, 'app-loan-history tbody td')).length === 7 &&
-    (await restarted.run(cells, 'app-drone-list tbody td'))[2] === 'Verfügbar' &&
+    (await restarted.run(cells, 'app-drone-list tbody td:not(.delete-action)'))[2] === 'Verfügbar' &&
     (await restarted.run(text, 'app-active-loan-list')).includes('keine aktiven Ausleihen vorhanden'));
   assert.deepEqual(await restarted.run(cells, 'app-loan-history tbody td'), history);
-  assert.equal((await restarted.run(cells, 'app-drone-list tbody td'))[2], 'Verfügbar');
+  assert.equal((await restarted.run(cells, 'app-drone-list tbody td:not(.delete-action)'))[2], 'Verfügbar');
   assert.deepEqual(await restarted.run(cells, 'app-active-loan-list tbody td'), []);
   passed('Historie und Verfügbar nach Backend-Neustart aus derselben SQLite-Datei');
 
   await restarted.run(select);
   await restarted.run(click, 'app-loan-form button[type=submit]');
   await until('Erneute Loan mit Verfügbar→Ausgeliehen', async () =>
-    (await restarted.run(cells, 'app-drone-list tbody td'))[2] === 'Ausgeliehen' &&
+    (await restarted.run(cells, 'app-drone-list tbody td:not(.delete-action)'))[2] === 'Ausgeliehen' &&
     (await restarted.run(cells, 'app-active-loan-list tbody td')).length === 6);
   assert.deepEqual(restarted.loanStatuses, [201]);
   assert.deepEqual((await restarted.run(cells, 'app-active-loan-list tbody td')).slice(3, 5), ['0', '0']);
@@ -312,7 +312,7 @@ try {
   await startBackend();
   const persisted = await openTab();
   await until('Erneute Ausleihe nach zweitem Backend-Neustart', async () =>
-    (await persisted.run(cells, 'app-drone-list tbody td'))[2] === 'Ausgeliehen' &&
+    (await persisted.run(cells, 'app-drone-list tbody td:not(.delete-action)'))[2] === 'Ausgeliehen' &&
     (await persisted.run(cells, 'app-active-loan-list tbody td')).length === 6 &&
     (await persisted.run(cells, 'app-loan-history tbody td')).join('|') === history.join('|'));
   passed('Aktive Ausleihe und Historie nach zweitem Backend-Neustart erhalten');

@@ -4,7 +4,7 @@
 
 ## 2. Frontend
 
-- [ ] 2.1 Deutschsprachige Löschbedienung für Drones und StudentGroups ergänzen (REQ-011 und REQ-012; nach 1.1). Angular-Tests prüfen Bestätigung, Abbruch, Erfolgs- und Fehlermeldungen sowie aktualisierte Listen und Ausleihoptionen. (GitHub: #65)
+- [x] 2.1 Deutschsprachige Löschbedienung für Drones und StudentGroups ergänzen (REQ-011 und REQ-012; nach 1.1). Angular-Tests prüfen Bestätigung, Abbruch, Erfolgs- und Fehlermeldungen sowie aktualisierte Listen und Ausleihoptionen. (GitHub: #65)
 
 ## 3. Gesamtprüfung
 

@@ -14,7 +14,9 @@ describe('Drone list in App', () => {
     const http = TestBed.inject(HttpTestingController);
     const initial = http.match({ method: "GET", url: "/api/drones" });
     initial[1].flush([]);
-    http.expectOne("/api/student-groups").flush([]);
+    const groups = http.match("/api/student-groups");
+    expect(groups).toHaveLength(2);
+    groups.forEach((request) => request.flush([]));
     http.expectOne("/api/loans/active").flush([]);
     http.expectOne("/api/loans/history").flush([]);
     const list = initial[0];

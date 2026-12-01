@@ -26,7 +26,10 @@ describe('App', () => {
     const drones = http.match('/api/drones');
     expect(drones).toHaveLength(2);
     drones.forEach(request => request.flush([{ id: 1, name: 'TELLO-07', availability: 'Available' }]));
-    for (const url of ['/api/student-groups', '/api/loans/active', '/api/loans/history']) {
+    const groups = http.match('/api/student-groups');
+    expect(groups).toHaveLength(2);
+    groups.forEach(request => request.flush([]));
+    for (const url of ['/api/loans/active', '/api/loans/history']) {
       http.expectOne(url).flush([]);
     }
 
@@ -34,7 +37,7 @@ describe('App', () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector('header h1')?.textContent).toBe('Drohnenverwaltung');
     for (const selector of [
-      'app-drone-form', 'app-drone-list', 'app-student-group-form',
+      'app-drone-form', 'app-drone-list', 'app-student-group-form', 'app-student-group-list',
       'app-loan-form', 'app-active-loan-list', 'app-loan-history',
     ]) {
       expect(root.querySelector(selector)).not.toBeNull();

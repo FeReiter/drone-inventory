@@ -22,7 +22,9 @@ describe('Active loans in App', () => {
     const drones = http.match('/api/drones');
     expect(drones).toHaveLength(2);
     drones.forEach((request) => request.flush([{ id: 7, name: 'TELLO-07', availability: 'Loaned' }]));
-    http.expectOne('/api/student-groups').flush([]);
+    const groups = http.match('/api/student-groups');
+    expect(groups).toHaveLength(2);
+    groups.forEach((request) => request.flush([]));
     http.expectOne('/api/loans/active').flush([row]);
     http.expectOne('/api/loans/history').flush([]);
     fixture.detectChanges();
@@ -99,7 +101,9 @@ describe('Active loans in App', () => {
     const initial = http.match('/api/drones');
     expect(initial).toHaveLength(2);
     initial.forEach((request) => request.flush(drones));
-    http.expectOne('/api/student-groups').flush(groups);
+    const initialGroups = http.match('/api/student-groups');
+    expect(initialGroups).toHaveLength(2);
+    initialGroups.forEach((request) => request.flush(groups));
     http.expectOne('/api/loans/active').flush([]);
     http.expectOne('/api/loans/history').flush([]);
     fixture.detectChanges();
