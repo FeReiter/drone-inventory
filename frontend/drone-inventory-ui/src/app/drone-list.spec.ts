@@ -30,8 +30,8 @@ describe('Drone list in App', () => {
     list.flush(drones);
     fixture.detectChanges();
     const rows = host.querySelectorAll('app-drone-list tbody tr');
-    expect(rows[0].textContent).toContain('TELLO-02Freitext AAvailable');
-    expect(rows[1].textContent).toContain('TELLO-07Freitext BLoaned');
+    expect(rows[0].textContent).toContain('TELLO-02Freitext AVerfügbar');
+    expect(rows[1].textContent).toContain('TELLO-07Freitext BAusgeliehen');
 
     const name = host.querySelector<HTMLInputElement>('#drone-name')!;
     name.value = 'TELLO-09';
@@ -58,7 +58,7 @@ describe('Drone list in App', () => {
     host.querySelector<HTMLButtonElement>('app-drone-list button')!.click();
     http.expectOne('/api/drones').flush([]);
     fixture.detectChanges();
-    expect(host.querySelector('app-drone-list')!.textContent).toContain('keine Drones');
+    expect(host.querySelector('app-drone-list')!.textContent).toContain('keine Drohnen');
     http.verify();
   });
 });

@@ -40,8 +40,8 @@ describe('LoanForm', () => {
 
   it('shows duplicate IDs and availability, posts only the selections and reloads', async () => {
     const { fixture, http, host, select, submit, load } = await setup();
-    expect(host.querySelector('#loan-drone')!.textContent).toContain('TELLO-07 (ID 1) · Available');
-    expect(host.querySelector('#loan-drone')!.textContent).toContain('TELLO-07 (ID 2) · Loaned');
+    expect(host.querySelector('#loan-drone')!.textContent).toContain('TELLO-07 (ID 1) · Verfügbar');
+    expect(host.querySelector('#loan-drone')!.textContent).toContain('TELLO-07 (ID 2) · Ausgeliehen');
     expect(host.querySelector<HTMLSelectElement>('#loan-drone')!.options[2].disabled).toBe(true);
     expect(host.querySelector('#loan-group')!.textContent).toContain('Group 3 (ID 4)');
     select('#loan-drone', 1);
@@ -52,7 +52,7 @@ describe('LoanForm', () => {
     request.flush({ id: 9 });
     load();
     fixture.detectChanges();
-    expect(host.querySelector('[role=status]')!.textContent).toContain('Loan wurde angelegt');
+    expect(host.querySelector('[role=status]')!.textContent).toContain('Die Drohne wurde ausgeliehen');
     http.verify();
   });
 
@@ -63,11 +63,11 @@ describe('LoanForm', () => {
     select('#loan-drone', 1);
     select('#loan-group', 1);
     submit();
-    http.expectOne('/api/loans').flush({ errors: { droneId: ['DroneId prüfen.'] } }, { status, statusText: 'Error' });
+    http.expectOne('/api/loans').flush({ errors: { droneId: ['Bitte wähle eine Drohne.'] } }, { status, statusText: 'Error' });
     if (status !== 400) load();
     fixture.detectChanges();
     expect(host.querySelector('[role=alert]')!.textContent).toContain(message);
-    if (status === 400) expect(host.querySelector('[role=alert]')!.textContent).toContain('DroneId prüfen.');
+    if (status === 400) expect(host.querySelector('[role=alert]')!.textContent).toContain('Bitte wähle eine Drohne.');
     expect(host.querySelector('[role=status]')!.textContent).toBe('');
     http.verify();
   });
@@ -97,7 +97,7 @@ describe('LoanForm', () => {
     setQuantity(host, '#loan-battery', quantity);
     submit();
     http.expectNone('/api/loans');
-    expect(host.querySelector('[role=alert]')!.textContent).toContain('Battery');
+    expect(host.querySelector('[role=alert]')!.textContent).toContain('Akkus');
     http.verify();
   });
 
@@ -109,7 +109,7 @@ describe('LoanForm', () => {
     Object.defineProperty(input, 'validity', { value: { badInput: true } });
     submit();
     http.expectNone('/api/loans');
-    expect(host.querySelector('[role=alert]')!.textContent).toContain('Battery');
+    expect(host.querySelector('[role=alert]')!.textContent).toContain('Akkus');
     http.verify();
   });
 

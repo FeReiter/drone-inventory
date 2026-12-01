@@ -1,3 +1,4 @@
+import { statusLabels } from './status-labels';
 import { HttpClient } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -13,25 +14,28 @@ interface ListedDrone {
 @Component({
   selector: 'app-drone-list',
   template: `
-    <h2>Drones</h2>
+    <h2>Drohnen</h2>
     @if (error()) {
-      <p role="alert">Die Drones konnten nicht geladen werden.</p>
+      <p role="alert">Die Drohnen konnten nicht geladen werden.</p>
       <button type="button" (click)="reload()">Erneut laden</button>
     } @else if (drones().length === 0) {
-      <p>{{ loading() ? 'Drones werden geladen …' : 'Es sind noch keine Drones vorhanden.' }}</p>
+      <p>{{ loading() ? 'Drohnen werden geladen …' : 'Es sind noch keine Drohnen vorhanden.' }}</p>
     } @else {
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Tabelle">
       <table>
         <thead><tr><th scope="col">Name</th><th scope="col">Beschreibung</th><th scope="col">Verfügbarkeit</th></tr></thead>
         <tbody>
           @for (drone of drones(); track drone.id) {
-            <tr><td>{{ drone.name }}</td><td>{{ drone.description || '–' }}</td><td>{{ drone.availability }}</td></tr>
+            <tr><td>{{ drone.name }}</td><td>{{ drone.description || '–' }}</td><td><span class="status" [class.status-available]="drone.availability === 'Available'">{{ statusLabels[drone.availability] }}</span></td></tr>
           }
         </tbody>
       </table>
+      </div>
     }
   `,
 })
 export class DroneList implements OnInit {
+  protected readonly statusLabels = statusLabels;
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
   private readonly refresh = new Subject<void>();

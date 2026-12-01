@@ -7,9 +7,9 @@ import { finalize } from 'rxjs';
   selector: 'app-student-group-form',
   imports: [ReactiveFormsModule],
   template: `
-    <h2>StudentGroup anlegen</h2>
+    <h2>Schülergruppe anlegen</h2>
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <p><label for="student-group-name">Name</label><br>
+      <p><label for="student-group-name">Name</label>
         <input id="student-group-name" formControlName="name" required aria-describedby="student-group-name-error">
       </p>
       <p id="student-group-name-error" role="alert">{{ nameError() }}</p>
@@ -49,7 +49,7 @@ export class StudentGroupForm {
       .subscribe({
         next: (group) => {
           this.form.reset();
-          this.success.set(`StudentGroup „${group.name}“ wurde angelegt.`);
+          this.success.set(`Schülergruppe „${group.name}“ wurde angelegt.`);
           this.created.emit();
         },
         error: (response: HttpErrorResponse) => {
@@ -57,7 +57,7 @@ export class StudentGroupForm {
           if (Array.isArray(fields) && fields.length) {
             this.nameError.set(fields.join(' '));
           } else {
-            this.error.set('Die StudentGroup konnte nicht angelegt werden.');
+            this.error.set('Die Schülergruppe konnte nicht angelegt werden.');
           }
         },
       });

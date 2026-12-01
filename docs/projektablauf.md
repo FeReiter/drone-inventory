@@ -1493,3 +1493,27 @@ und vollständigen Ausleihablauf auf localhost:4200 gegen eine temporäre
 SQLite-Datei mit Backend-Neustart (Port 5251, da 5250 bereits belegt war).
 Angular-Build und 37 Tests, .NET-Build und 90 Tests, Firefox-Gesamttest sowie
 strikte OpenSpec-Validierung waren erfolgreich.
+
+## Deutschsprachige Oberfläche und Browser-Abnahme
+
+[#59](https://github.com/FeReiter/drone-inventory/issues/59) übersetzt
+Bedienung, Rückmeldungen, Status und OpenAPI-Beschreibungen. Die Oberfläche
+zeigt Kalendertage als TT.MM.JJJJ. REST-Pfade, JSON-Felder, technische
+Statuswerte und SQLite-Schema bleiben kompatibel. Sprungnavigation und
+scrollbare Tabellen erlauben die Bedienung auf schmalen Bildschirmen.
+
+`BROWSER_UI_PORT=4200 node scripts/browser-e2e.mjs` startete Firefox, Angular
+auf Port 4200 mit dem regulären Entwicklungsproxy und die API auf Port 5250
+mit einer frisch migrierten temporären SQLite-Datei. Geprüft wurden der
+sichtbare Start auf Deutsch, das Anlegen von Drone und StudentGroup, die
+Loan mit vier Akkus und acht Propellern, die Anzeige als Ausgeliehen und
+in der aktiven Liste, HTTP 409 bei Doppelversuch im zweiten Tab, Rückgabe,
+Verfügbarkeit, Historie, erneute Loan und Persistenz über zwei
+Backend-Neustarts. Der Test prüfte österreichische Datumsanzeigen, die
+mobile Breite von 390 px ohne seitenweiten Überlauf und die deutschen
+OpenAPI-Beschreibungen. Drei Screenshots wurden außerhalb des Repositorys
+im ausgegebenen Testverzeichnis gespeichert.
+
+.NET-Build ohne Warnungen, 90 Backend-Tests, Angular-Build, 37 Frontend-Tests,
+`npm audit` ohne gemeldete Schwachstellen und strikte OpenSpec-Validierung
+waren erfolgreich. GitHub meldete für PR #60 keine CI-Checks.

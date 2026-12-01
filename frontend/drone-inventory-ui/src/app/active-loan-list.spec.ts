@@ -44,12 +44,12 @@ describe('Active loans in App', () => {
     fixture.detectChanges();
     expect(host.querySelector('app-active-loan-list tbody tr')).toBeNull();
     expect(host.querySelector('app-active-loan-list [role=status]')!.textContent).toContain('wurde zurückgegeben');
-    expect(host.querySelector('app-drone-list tbody')!.textContent).toContain('Available');
-    expect(host.querySelector('app-loan-history tbody')!.textContent).toContain('Returned');
+    expect(host.querySelector('app-drone-list tbody')!.textContent).toContain('Verfügbar');
+    expect(host.querySelector('app-loan-history tbody')!.textContent).toContain('Zurückgegeben');
     http.verify();
   });
 
-  it.each([[400, 'vor dem LoanDate'], [404, 'nicht gefunden'], [409, 'bereits zurückgegeben']])(
+  it.each([[400, 'vor dem Ausleihdatum'], [404, 'nicht gefunden'], [409, 'bereits zurückgegeben']])(
     'keeps the visible Loan after HTTP %i', (status, message) => {
       const { fixture, host, http, request } = setupReturn();
       request.flush({}, { status, statusText: 'Error' });
@@ -77,7 +77,7 @@ describe('Active loans in App', () => {
     host.querySelector('button')!.click();
     http.expectOne('/api/loans/active').flush([]);
     fixture.detectChanges();
-    expect(host.textContent).toContain('keine aktiven Loans');
+    expect(host.textContent).toContain('keine aktiven Ausleihen');
     http.verify();
   });
 
@@ -119,7 +119,7 @@ describe('Active loans in App', () => {
     fixture.detectChanges();
     const cells = host.querySelectorAll('app-active-loan-list tbody td:not(:last-child)');
     expect(Array.from(cells, (cell) => cell.textContent?.trim())).toEqual([
-      'TELLO-07', 'Group 3', '2026-08-19', '4', '8',
+      'TELLO-07', 'Group 3', '19.08.2026', '4', '8',
     ]);
     http.verify();
   });

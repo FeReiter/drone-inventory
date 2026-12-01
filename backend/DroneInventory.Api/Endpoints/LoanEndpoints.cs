@@ -11,10 +11,14 @@ public static class LoanEndpoints
 {
     public static void MapLoanEndpoints(this WebApplication app)
     {
-        app.MapPost("/api/loans", CreateAsync);
-        app.MapGet("/api/loans/active", ListActiveAsync);
-        app.MapGet("/api/loans/history", ListHistoryAsync);
-        app.MapPost("/api/loans/{id:int}/return", ReturnAsync);
+        app.MapPost("/api/loans", CreateAsync)
+            .WithSummary("Drohne ausleihen");
+        app.MapGet("/api/loans/active", ListActiveAsync)
+            .WithSummary("Aktive Ausleihen auflisten");
+        app.MapGet("/api/loans/history", ListHistoryAsync)
+            .WithSummary("Ausleihhistorie abrufen");
+        app.MapPost("/api/loans/{id:int}/return", ReturnAsync)
+            .WithSummary("Drohne zurückgeben");
     }
 
     private static async Task<Results<Created<CreatedLoan>, ValidationProblem, ProblemHttpResult>> CreateAsync(
@@ -24,12 +28,12 @@ public static class LoanEndpoints
         var (items, errors) = LoanItemValidation.Validate(request.LoanItems);
         if (request.DroneId is not > 0)
         {
-            errors["droneId"] = ["Eine gültige DroneId ist erforderlich."];
+            errors["droneId"] = ["Wähle eine gültige Drohne aus."];
         }
 
         if (request.StudentGroupId is not > 0)
         {
-            errors["studentGroupId"] = ["Eine gültige StudentGroupId ist erforderlich."];
+            errors["studentGroupId"] = ["Wähle eine gültige Schülergruppe aus."];
         }
 
         if (errors.Count > 0)
@@ -42,21 +46,21 @@ public static class LoanEndpoints
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         if (!await db.Drones.AnyAsync(drone => drone.Id == droneId, cancellationToken))
         {
-            return TypedResults.Problem(statusCode: 404, title: "Drone nicht gefunden",
-                detail: "Die angegebene Drone existiert nicht.");
+            return TypedResults.Problem(statusCode: 404, title: "Drohne nicht gefunden",
+                detail: "Die angegebene Drohne existiert nicht.");
         }
 
         if (!await db.StudentGroups.AnyAsync(group => group.Id == studentGroupId, cancellationToken))
         {
-            return TypedResults.Problem(statusCode: 404, title: "StudentGroup nicht gefunden",
-                detail: "Die angegebene StudentGroup existiert nicht.");
+            return TypedResults.Problem(statusCode: 404, title: "Schülergruppe nicht gefunden",
+                detail: "Die angegebene Schülergruppe existiert nicht.");
         }
 
         if (await db.Loans.AnyAsync(loan => loan.DroneId == droneId && loan.Status == LoanStatus.Active,
                 cancellationToken))
         {
-            return TypedResults.Problem(statusCode: 409, title: "Drone bereits ausgeliehen",
-                detail: "Für diese Drone besteht bereits eine aktive Loan.");
+            return TypedResults.Problem(statusCode: 409, title: "Drohne bereits ausgeliehen",
+                detail: "Für diese Drohne besteht bereits eine aktive Ausleihe.");
         }
 
         var loan = new Loan
@@ -125,21 +129,21 @@ public static class LoanEndpoints
         var loan = await db.Loans.SingleOrDefaultAsync(loan => loan.Id == id, cancellationToken);
         if (loan is null)
         {
-            return TypedResults.Problem(statusCode: 404, title: "Loan nicht gefunden",
-                detail: "Die angegebene Loan existiert nicht.");
+            return TypedResults.Problem(statusCode: 404, title: "Ausleihe nicht gefunden",
+                detail: "Die angegebene Ausleihe existiert nicht.");
         }
 
         if (loan.Status != LoanStatus.Active)
         {
-            return TypedResults.Problem(statusCode: 409, title: "Loan bereits zurückgegeben",
-                detail: "Für diese Loan wurde bereits eine Rückgabe gespeichert.");
+            return TypedResults.Problem(statusCode: 409, title: "Ausleihe bereits abgeschlossen",
+                detail: "Für diese Ausleihe wurde bereits eine Rückgabe gespeichert.");
         }
 
         var returnDate = calendar.Today();
         if (returnDate < loan.LoanDate)
         {
             return TypedResults.Problem(statusCode: 400, title: "Ungültiges Rückgabedatum",
-                detail: "ReturnDate liegt vor LoanDate.");
+                detail: "Das Rückgabedatum liegt vor dem Ausleihdatum.");
         }
 
         loan.Status = LoanStatus.Returned;

@@ -1,8 +1,7 @@
-# Drone Inventory
+# Drohnenverwaltung
 
-SYP-Schulprojekt zur Drohnenverwaltung. Erfasst Drones und StudentGroups,
-erstellt Loans mit Battery- und Propeller-Mengen, zeigt aktive Loans an und
-hält Rückgaben mit Datum in der Historie fest. Angular spricht über REST/JSON
+SYP-Schulprojekt zur Drohnenverwaltung. Erfasst Drohnen und Schülergruppen, speichert Ausleihen mit Akku- und
+Propellermengen und zeigt aktive Ausleihen sowie Rückgaben in der Historie an. Angular spricht über REST/JSON
 mit einer ASP.NET Core API. EF Core speichert die Daten in SQLite.
 
 ## Voraussetzungen
@@ -51,9 +50,9 @@ npm start
 ```
 
 Öffne http://localhost:4200. Der Entwicklungsproxy leitet `/api/**` an das
-Backend weiter. Lege eine Drone und eine StudentGroup an, erstelle eine
-Loan mit optionalen Zubehörmengen und gib die Drone aus der aktiven Liste
-zurück. Die Historie zeigt die abgeschlossene Loan und ihre Mengen.
+Backend weiter. Lege eine Drohne und eine Schülergruppe an, erfasse eine Ausleihe mit optionalen
+Zubehörmengen und gib die Drohne über die Liste der aktiven Ausleihen zurück.
+Die Historie zeigt die abgeschlossene Ausleihe mit ihren Mengen.
 Zum Beenden beider Dienste in den Terminals `Strg+C` drücken.
 
 ## Builds und Tests
@@ -69,16 +68,16 @@ openspec validate initial-drone-lending-system --strict --no-interactive
 ```
 
 Der Browser-Gesamttest benötigt zusätzlich Firefox und freie lokale Ports
-5250 und 4420. Nach Backend-Build und `npm ci` beide laufenden Entwicklerdienste
-beenden und im Repository-Stamm ausführen:
+5250 und 4420. Nach Backend-Build und `npm ci` im Repository-Stamm ausführen:
 
 ```bash
 node scripts/browser-e2e.mjs
 ```
 
 Das Skript migriert eine neue temporäre SQLite-Datei und startet Backend,
-Angular sowie Firefox. Die temporäre Datenbank und die Logs verbleiben im
-ausgegebenen Pfad. Optional wählen `DOTNET`, `DOTNET_EF` und `FIREFOX`
+Angular sowie Firefox. Die temporäre Datenbank, Logs und Screenshots verbleiben im ausgegebenen
+Pfad außerhalb des Repositorys. Bei belegten Ports können beispielsweise
+`BROWSER_API_PORT=5251 BROWSER_UI_PORT=4200` gesetzt werden. Optional wählen `DOTNET`, `DOTNET_EF` und `FIREFOX`
 die lokalen Programme für den Test.
 
 ## Projektunterlagen

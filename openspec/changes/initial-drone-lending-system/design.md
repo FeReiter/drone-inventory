@@ -198,3 +198,12 @@ dieser Auftrag erstellt keine Issues und gibt keine Implementierung frei.
 ## Einstieg in die Drohnenverwaltung
 
 Die Root-Komponente bindet die vorhandenen Formulare und Listen mit ihren bisherigen Aktualisierungen direkt ein. Das leere Routing und das Angular-Beispieltemplate entfallen. Der Root-Integrationstest verwendet die echten Komponenten mit simulierten REST-Antworten. Firefox prüft den Einstieg zusätzlich im sichtbaren Bereich.
+
+## Österreichische Lokalisierung
+
+Angular übersetzt Status am Ort der Anzeige und formatiert Kalendertage als
+TT.MM.JJJJ. Die REST-Werte bleiben im ISO-Format. Die Startseite verwendet
+Sprunglinks, flexible Formularbereiche und horizontal scrollbare Tabellen.
+OpenAPI-Titel und Kurzbeschreibungen sowie lesbare API-Fehlertexte sind deutsch.
+Firefox prüft auch die mobile Breite und speichert Screenshots im temporären
+Testverzeichnis außerhalb des Repositorys.

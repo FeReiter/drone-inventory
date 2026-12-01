@@ -21,7 +21,7 @@ describe('LoanHistory', () => {
       http.expectOne({ method: 'GET', url: '/api/loans/history' }).flush([loan]);
       fixture.detectChanges();
       expect(Array.from(host.querySelectorAll('tbody td'), (cell) => cell.textContent?.trim())).toEqual([
-        'TELLO-07', 'Group 3', 'Returned', '2026-08-19', '2026-08-20', '4', '8',
+        'TELLO-07', 'Group 3', 'Zurückgegeben', '19.08.2026', '20.08.2026', '4', '8',
       ]);
       if (attempt === 0) fixture.componentInstance.reload();
     }
@@ -43,7 +43,7 @@ describe('LoanHistory', () => {
     host.querySelector('button')!.click();
     http.expectOne('/api/loans/history').flush([]);
     fixture.detectChanges();
-    expect(host.textContent).toContain('keine zurückgegebenen Loans');
+    expect(host.textContent).toContain('keine zurückgegebenen Ausleihen');
     http.verify();
   });
 });

@@ -1,3 +1,4 @@
+import { statusLabels } from './status-labels';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -17,31 +18,34 @@ interface DroneChoice extends Choice {
   selector: 'app-loan-form',
   imports: [FormsModule],
   template: `
-    <h2>Loan anlegen</h2>
+    <h2>Drohne ausleihen</h2>
+    @if (loading()) {
+      <p>Die Auswahl wird geladen …</p>
+    }
     @if (loadError()) {
       <p role="alert">Die Auswahl konnte nicht geladen werden.</p>
       <button type="button" (click)="reload()">Erneut laden</button>
     }
     <form (ngSubmit)="save(batteryInput, propellerInput)" novalidate>
-      <p><label for="loan-drone">Drone</label><br>
+      <p><label for="loan-drone">Drohne</label>
         <select id="loan-drone" name="drone" [(ngModel)]="droneId" required>
-          <option [ngValue]="null">Drone auswählen</option>
+          <option [ngValue]="null">Drohne auswählen</option>
           @for (drone of drones(); track drone.id) {
             <option [ngValue]="drone.id" [disabled]="drone.availability === 'Loaned'">
-              {{ label(drone, drones()) }} · {{ drone.availability }}
+              {{ label(drone, drones()) }} · {{ statusLabels[drone.availability] }}
             </option>
           }
         </select>
       </p>
-      <p><label for="loan-group">StudentGroup</label><br>
+      <p><label for="loan-group">Schülergruppe</label>
         <select id="loan-group" name="group" [(ngModel)]="groupId" required>
-          <option [ngValue]="null">StudentGroup auswählen</option>
+          <option [ngValue]="null">Schülergruppe auswählen</option>
           @for (group of groups(); track group.id) {
             <option [ngValue]="group.id">{{ label(group, groups()) }}</option>
           }
         </select>
       </p>
-      <p><label for="loan-battery">Battery</label>
+      <p><label for="loan-battery">Akkus</label>
         <input id="loan-battery" #batteryInput name="battery" type="number" min="0" step="1" [(ngModel)]="battery">
       </p>
       <p><label for="loan-propeller">Propeller</label>
@@ -54,6 +58,7 @@ interface DroneChoice extends Choice {
   `,
 })
 export class LoanForm implements OnInit {
+  protected readonly statusLabels = statusLabels;
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
   private readonly refresh = new Subject<void>();
@@ -112,7 +117,7 @@ export class LoanForm implements OnInit {
     this.success.set('');
     this.error.set('');
     if (this.droneId === null || this.groupId === null) {
-      this.error.set('Wähle eine verfügbare Drone und eine StudentGroup aus.');
+      this.error.set('Wähle eine verfügbare Drohne und eine Schülergruppe aus.');
       return;
     }
 
@@ -124,7 +129,7 @@ export class LoanForm implements OnInit {
     const invalid = loanItems.find(({ quantity }, index) =>
       inputs[index].validity.badInput || !Number.isInteger(quantity) || quantity < 0 || quantity > 2147483647);
     if (invalid) {
-      this.error.set(`${invalid.type}: Gib eine ganze Menge von 0 bis 2147483647 ein.`);
+      this.error.set(`${invalid.type === 'Battery' ? 'Akkus' : 'Propeller'}: Gib eine ganze Menge von 0 bis 2147483647 ein.`);
       return;
     }
 
@@ -142,21 +147,21 @@ export class LoanForm implements OnInit {
         this.groupId = null;
         this.battery = null;
         this.propeller = null;
-        this.success.set('Loan wurde angelegt.');
+        this.success.set('Die Drohne wurde ausgeliehen.');
         this.created.emit();
         this.reload();
       },
       error: (response: HttpErrorResponse) => {
         const messages: Record<number, string> = {
-          400: 'Die Angaben zur Loan sind ungültig.',
-          404: 'Drone oder StudentGroup wurde nicht gefunden.',
-          409: 'Die Drone ist bereits ausgeliehen.',
+          400: 'Die Angaben zur Ausleihe sind ungültig.',
+          404: 'Drohne oder Schülergruppe wurde nicht gefunden.',
+          409: 'Die Drohne ist bereits ausgeliehen.',
         };
         const fields = response.status === 400 ? response.error?.errors : undefined;
         const details = Object.values(fields ?? {})
           .flatMap((field) => Array.isArray(field) ? field : [])
           .join(' ');
-        const message = messages[response.status] ?? 'Die Loan konnte nicht angelegt werden.';
+        const message = messages[response.status] ?? 'Die Ausleihe konnte nicht gespeichert werden.';
         this.error.set(details ? `${message} ${details}` : message);
         if (response.status === 404 || response.status === 409) this.reload();
       },

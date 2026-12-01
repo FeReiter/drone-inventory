@@ -8,8 +8,10 @@ public static class StudentGroupEndpoints
 {
     public static void MapStudentGroupEndpoints(this WebApplication app)
     {
-        app.MapPost("/api/student-groups", CreateAsync);
-        app.MapGet("/api/student-groups", ListAsync);
+        app.MapPost("/api/student-groups", CreateAsync)
+            .WithSummary("Schülergruppe anlegen");
+        app.MapGet("/api/student-groups", ListAsync)
+            .WithSummary("Schülergruppen auflisten");
     }
 
     private static async Task<Results<Created<StudentGroupResponse>, ValidationProblem>> CreateAsync(

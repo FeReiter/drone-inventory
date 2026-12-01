@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -14,25 +15,28 @@ interface ActiveLoan {
 
 @Component({
   selector: 'app-active-loan-list',
+  imports: [DatePipe],
   template: `
-    <h2>Aktive Loans</h2>
+    <h2>Aktive Ausleihen</h2>
     @if (error()) {
-      <p role="alert">Die aktiven Loans konnten nicht geladen werden.</p>
+      <p role="alert">Die aktiven Ausleihen konnten nicht geladen werden.</p>
       <button type="button" (click)="reload()">Erneut laden</button>
     } @else if (loans().length === 0) {
-      <p>{{ loading() ? 'Aktive Loans werden geladen …' : 'Es sind noch keine aktiven Loans vorhanden.' }}</p>
+      <p>{{ loading() ? 'Aktive Ausleihen werden geladen …' : 'Es sind noch keine aktiven Ausleihen vorhanden.' }}</p>
     } @else {
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Tabelle">
       <table>
-        <thead><tr><th scope="col">Drone</th><th scope="col">StudentGroup</th><th scope="col">LoanDate</th><th scope="col">Battery</th><th scope="col">Propeller</th><th scope="col">Rückgabe</th></tr></thead>
+        <thead><tr><th scope="col">Drohne</th><th scope="col">Schülergruppe</th><th scope="col">Ausleihdatum</th><th scope="col">Akkus</th><th scope="col">Propeller</th><th scope="col">Rückgabe</th></tr></thead>
         <tbody>
           @for (loan of loans(); track loan.id) {
-            <tr><td>{{ loan.droneName }}</td><td>{{ loan.studentGroupName }}</td><td>{{ loan.loanDate }}</td><td>{{ loan.batteryQuantity }}</td><td>{{ loan.propellerQuantity }}</td>
+            <tr><td>{{ loan.droneName }}</td><td>{{ loan.studentGroupName }}</td><td>{{ loan.loanDate | date:'dd.MM.yyyy' }}</td><td>{{ loan.batteryQuantity }}</td><td>{{ loan.propellerQuantity }}</td>
               <td><button type="button" [disabled]="returning()" (click)="returnLoan(loan.id)"
-                [attr.aria-label]="'Loan für ' + loan.droneName + ' zurückgeben'">Zurückgeben</button></td>
+                [attr.aria-label]="'Drohne ' + loan.droneName + ' zurückgeben'">Drohne zurückgeben</button></td>
             </tr>
           }
         </tbody>
       </table>
+      </div>
     }
     <p role="alert">{{ returnError() }}</p>
     <p role="status">{{ returnSuccess() }}</p>
@@ -82,17 +86,17 @@ export class ActiveLoanList implements OnInit {
     ).subscribe({
       next: () => {
         this.loans.update((loans) => loans.filter((loan) => loan.id !== id));
-        this.returnSuccess.set('Loan wurde zurückgegeben.');
+        this.returnSuccess.set('Die Drohne wurde zurückgegeben.');
         this.returned.emit();
         this.reload();
       },
       error: (response: HttpErrorResponse) => {
         const messages: Record<number, string> = {
-          400: 'Das Rückgabedatum liegt vor dem LoanDate.',
-          404: 'Die Loan wurde nicht gefunden.',
-          409: 'Die Loan wurde bereits zurückgegeben.',
+          400: 'Das Rückgabedatum liegt vor dem Ausleihdatum.',
+          404: 'Die Ausleihe wurde nicht gefunden.',
+          409: 'Die Ausleihe wurde bereits zurückgegeben.',
         };
-        this.returnError.set(messages[response.status] ?? 'Die Loan konnte nicht zurückgegeben werden.');
+        this.returnError.set(messages[response.status] ?? 'Die Ausleihe konnte nicht zurückgegeben werden.');
       },
     });
   }
