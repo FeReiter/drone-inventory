@@ -189,6 +189,68 @@ und als Historie anzeigen können. Eine Rückgabe SHALL keine Löschung auslöse
 Die Anzeige dient der im Auftrag geforderten Nachvollziehbarkeit. Ein konkretes
 Tabellenlayout, Filter oder Sortierungen sind nicht festgelegt.
 
+## Nachträglicher Change Request
+
+REQ-011 und REQ-012 wurden nach Abschluss des ursprünglichen Projektauftrags
+beauftragt. Die Löschungen werden per Soft Delete durchgeführt. Die historische
+Spezifikation des ursprünglichen Stands bleibt im Archiv.
+
+## REQ-011 – Drone löschen
+
+Das System SHALL eine bekannte Drone ohne aktive Loan auf Wunsch per Soft Delete entfernen. Die Id und geschichtlichen Zuordnungen SHALL erhalten bleiben.
+
+#### Scenario: Bekannte Drone ohne aktive Loan löschen
+
+- GIVEN eine bekannte Drone ohne aktive Loan, gegebenenfalls mit zurückgegebenen Loans.
+- WHEN ihre Löschung angefordert wird.
+- THEN antwortet die API mit HTTP 204 und die Drone verschwindet aus der normalen Liste und der Ausleihoption.
+
+#### Scenario: Aktive Loan verhindert die Löschung
+
+- GIVEN mindestens eine aktive Loan für diese Drone.
+- WHEN ihre Löschung angefordert wird.
+- THEN liefert die API HTTP 409 mit Problem-JSON und die Drone bleibt sichtbar.
+
+#### Scenario: Unbekannte Id löschen
+
+- GIVEN eine Id ohne zugehörige Drone.
+- WHEN die Löschung angefordert wird.
+- THEN liefert die API HTTP 404 mit Problem-JSON.
+
+#### Scenario: Löschung wiederholen
+
+- GIVEN eine bereits per Soft Delete entfernte Drone.
+- WHEN ihre Löschung mit derselben Id wiederholt wird.
+- THEN antwortet die API erneut mit HTTP 204 und der gespeicherte Zustand bleibt erhalten.
+
+## REQ-012 – StudentGroup löschen
+
+Das System SHALL eine bekannte StudentGroup ohne aktive Loan auf Wunsch per Soft Delete entfernen. Die Id und geschichtlichen Zuordnungen SHALL erhalten bleiben.
+
+#### Scenario: Bekannte StudentGroup ohne aktive Loan löschen
+
+- GIVEN eine bekannte StudentGroup ohne aktive Loan, gegebenenfalls mit zurückgegebenen Loans.
+- WHEN ihre Löschung angefordert wird.
+- THEN antwortet die API mit HTTP 204 und die StudentGroup verschwindet aus der normalen Liste und der Ausleihoption.
+
+#### Scenario: Aktive Loan verhindert die Löschung
+
+- GIVEN mindestens eine aktive Loan für diese StudentGroup.
+- WHEN ihre Löschung angefordert wird.
+- THEN liefert die API HTTP 409 mit Problem-JSON und die StudentGroup bleibt sichtbar.
+
+#### Scenario: Unbekannte Id löschen
+
+- GIVEN eine Id ohne zugehörige StudentGroup.
+- WHEN die Löschung angefordert wird.
+- THEN liefert die API HTTP 404 mit Problem-JSON.
+
+#### Scenario: Löschung wiederholen
+
+- GIVEN eine bereits per Soft Delete entfernte StudentGroup.
+- WHEN ihre Löschung mit derselben Id wiederholt wird.
+- THEN antwortet die API erneut mit HTTP 204 und der gespeicherte Zustand bleibt erhalten.
+
 ## Domain Rules
 
 Quelle: Seite 12; Präzisierungen zu Typen, Mengen und Rückgabe auf Seiten 16–18.
