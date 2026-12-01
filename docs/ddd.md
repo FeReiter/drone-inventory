@@ -173,3 +173,14 @@ Problem-JSON; Nullpositionen nicht speichern, fehlende Mengen als 0 anzeigen und
 doppelte Zubehörtypen ablehnen. Diese Ergänzungen stammen aus der bestätigten
 Review-Entscheidung. Die anschließende Implementierung und ihre Tests
 sind im [Projektablauf](projektablauf.md) dokumentiert.
+
+
+## Nachträglicher Change Request zu REQ-011 und REQ-012
+
+Drone und StudentGroup können aus der laufenden Verwaltung entfernt werden,
+wenn keine aktive Loan mehr auf sie verweist. Beim Soft Delete bleiben ihre
+Identität und ihr Name gespeichert. Für neue Loans stehen sie nicht mehr zur
+Auswahl. Eine vorhandene zurückgegebene Loan behält ihre Verweise, Daten und
+LoanItems. Das Löschmerkmal betrifft die Nutzbarkeit von Drone und StudentGroup
+und ist vom Lebenszyklus einer Loan und der abgeleiteten Verfügbarkeit einer
+Drone getrennt. Es kommen keine weiteren Domänenentitäten hinzu.
