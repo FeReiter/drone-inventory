@@ -15,12 +15,15 @@ mit einer ASP.NET Core API. EF Core speichert die Daten in SQLite.
 dotnet tool install --global dotnet-ef --version 10.0.14
 ```
 
+Unter Linux muss der Ordner `$HOME/.dotnet/tools` im `PATH` liegen, damit
+`dotnet ef` das globale Werkzeug findet.
+
 ## Anwendung starten
 
-Bei einem frischen Checkout den Branch `main` klonen:
+Ein frischer Klon verwendet den Standardbranch `main`.
 
 ```bash
-git clone --branch main https://github.com/FeReiter/drone-inventory.git
+git clone https://github.com/FeReiter/drone-inventory.git
 cd drone-inventory
 ```
 
@@ -31,6 +34,7 @@ Frontend laufen in separaten Terminals.
 
 ```bash
 cd backend/DroneInventory.Api
+dotnet restore
 dotnet ef database update
 dotnet run --launch-profile http
 ```
@@ -81,9 +85,28 @@ Pfad außerhalb des Repositorys. Bei belegten Ports können beispielsweise
 `BROWSER_API_PORT=5251 BROWSER_UI_PORT=4200` gesetzt werden. Optional wählen `DOTNET`, `DOTNET_EF` und `FIREFOX`
 die lokalen Programme für den Test.
 
+## Projektstruktur
+
+| Pfad | Inhalt |
+| --- | --- |
+| `backend/DroneInventory.Api/` | C# mit ASP.NET Core 10, REST/JSON, OpenAPI, EF Core 10 und SQLite-Migrationen |
+| `backend/DroneInventory.Api.Tests/` | xUnit-Tests für API, Fachregeln und SQLite |
+| `frontend/drone-inventory-ui/` | Angular 22, TypeScript, Tests mit Vitest und Entwicklungsproxy |
+| `scripts/browser-e2e.mjs` | Automatisierter Firefox-Gesamttest mit WebDriver BiDi |
+| `openspec/specs/` | Verbindliche Hauptspezifikationen |
+| `openspec/changes/archive/` | Abgeschlossene OpenSpec-Changes |
+| `docs/` | Projektauftrag, Anforderungen, DDD-Modell und Nachweise |
+
+Git, GitHub und GitHub CLI dokumentieren die Umsetzung vom Issue bis zur Pull
+Request. OpenSpec 1.16.0 wurde für den Spezifikationsworkflow und die Befehle
+zur OpenSpec-Validierung verwendet. Die Anwendung selbst benötigt OpenSpec
+und GitHub CLI beim Start nicht.
+
 ## Projektunterlagen
 
 - [Requirements](docs/requirements.md)
 - [Domänenmodell](docs/ddd.md)
 - [Projektablauf und Testnachweise](docs/projektablauf.md)
+- [Präsentationsgrundlage](docs/praesentationsgrundlage.md)
+- [Dauerhafte OpenSpec-Spezifikationen](openspec/specs/)
 - [OpenSpec-Tasks](openspec/changes/archive/2026-12-01-initial-drone-lending-system/tasks.md)
