@@ -64,7 +64,8 @@ dotnet build backend/DroneInventory.Api/DroneInventory.Api.csproj
 dotnet test backend/DroneInventory.Api.Tests/DroneInventory.Api.Tests.csproj
 (cd frontend/drone-inventory-ui && npm ci && npm run build && npm test -- --watch=false)
 (cd frontend/drone-inventory-ui && npm audit)
-openspec validate initial-drone-lending-system --strict --no-interactive
+openspec validate --all --strict --no-interactive
+openspec validate --archived --strict --no-interactive
 ```
 
 Der Browser-Gesamttest benötigt zusätzlich Firefox und freie lokale Ports
@@ -85,4 +86,4 @@ die lokalen Programme für den Test.
 - [Requirements](docs/requirements.md)
 - [Domänenmodell](docs/ddd.md)
 - [Projektablauf und Testnachweise](docs/projektablauf.md)
-- [OpenSpec-Tasks](openspec/changes/initial-drone-lending-system/tasks.md)
+- [OpenSpec-Tasks](openspec/changes/archive/2026-12-01-initial-drone-lending-system/tasks.md)
